@@ -71,9 +71,7 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .room-go { fill: #2f8fff22; stroke-width: .22; stroke-dasharray: .5 .25; }
 .room-go:hover, .room-go:focus-visible { fill: #2f8fff55; }
 .token { pointer-events: none; }
-.token path, .token rect, .token circle, .token ellipse { stroke: #0d1a16; stroke-width: .07; }
-.token .shadow { fill: #0006; stroke: none; }
-.token .shine { fill: #fff8; stroke: none; }
+.token .shadow { fill: #0007; }
 .token.mine { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff); }
 .token.spare { opacity: .7; }
 
@@ -108,7 +106,26 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .auto { font-size: 11.5px; color: var(--muted); max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mark { width: 34px; height: 20px; padding: 0; line-height: 1; border-color: #8a9b93; font-weight: 700; }
 
+.title-screen { min-height: 100vh; display: flow-root; background: var(--felt-deep) center / cover no-repeat; }
+.title-screen .sheet { width: 380px; margin: 4vh 0 4vh max(16px, 3vw); gap: 9px; padding: 20px 24px; background: #e3e9e4f2; }
+.title-screen h1 { font-size: 46px; }
+
+.players .back { width: 11px; height: 15px; object-fit: cover; border-radius: 2px; }
+.passed { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.passed .back { width: 54px; height: 72px; object-fit: cover; border-radius: 5px; }
+.actions > .envelope { width: 120px; align-self: center; }
+.overlay { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #0a1512b3; }
+.result { width: min(560px, 100%); max-height: 100%; overflow-y: auto; background: var(--paper); border-radius: 6px; border-top: 6px solid var(--brass); padding: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+.result > * { flex: none; }
+.result .scene { width: 100%; aspect-ratio: 16 / 9; max-height: 44vh; object-fit: cover; border-radius: 4px; }
+.result h2 { font-size: 24px; }
+.answer { display: flex; align-items: center; gap: 18px; }
+.answer .envelope { width: 130px; }
+.answer .cards { margin: 0; }
+.buttons { display: flex; gap: 8px; }
+
 @media (max-width: 1000px) {
+  .title-screen .sheet { margin: 4vh auto; width: min(380px, calc(100% - 32px)); }
   .game { height: auto; grid-template: auto auto auto auto / 1fr; }
   .game header { flex-wrap: wrap; padding: 8px 0; }
   .board { width: 100%; height: auto; min-height: 0; max-width: 100%; }

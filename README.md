@@ -81,7 +81,7 @@ git push -u origin HEAD:main
 
 ## 그림
 
-`assets/`의 그림은 Gemini로 만들었습니다. 파일을 바꾸면 `src/ui/art.js`의 크기와 얼굴 위치도 맞춰 주세요.
+`assets/`의 그림은 Gemini로 만들었습니다. 파일을 바꾸면 `src/ui/art.js`의 크기와 얼굴 위치도 맞춰 주세요. 말 6개는 배경을 지운 PNG이며, 플럼·스칼렛 외의 4개는 플럼 그림의 색을 바꿔 만들었습니다.
 
 ## 테스트
 

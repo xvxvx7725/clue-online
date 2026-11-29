@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ALL_CARDS, SUSPECTS, CENTER } from '../src/engine/cards.js';
-import { artOf, faceOf } from '../src/ui/art.js';
+import { artOf, faceOf, tokenOf, SCREENS, resultOf } from '../src/ui/art.js';
 
 const inside = ({ crop, width, height }) => crop.x >= 0 && crop.y >= 0
   && crop.x + crop.w <= width + 0.01 && crop.y + crop.h <= height + 0.01;
@@ -32,4 +32,23 @@ test('말에 쓸 얼굴은 정사각형', () => {
     assert.ok(inside(face), suspect);
     assert.equal(face.src, artOf(suspect).src);
   }
+});
+
+test('말 6개와 화면 그림', () => {
+  const files = SUSPECTS.map(tokenOf);
+  assert.equal(new Set(files).size, 6);
+  for (const src of [...files, ...Object.values(SCREENS)]) {
+    assert.match(src, /^\.\/assets\//);
+    assert.ok(existsSync(src), src);
+  }
+  assert.deepEqual(Object.keys(SCREENS).sort(), ['cardBack', 'envelope', 'fail', 'title', 'win']);
+});
+
+test('결과창은 이기면 승리, 지거나 탈락하면 오답 그림', () => {
+  const view = (phase, winner, solution) => ({ me: 'a', turn: { phase }, winner, accusation: solution ? { solution } : null });
+  assert.equal(resultOf(view('start', null)), null);
+  assert.deepEqual(resultOf(view('over', 'a')), { key: 'over', art: SCREENS.win });
+  assert.deepEqual(resultOf(view('over', 'b')), { key: 'over', art: SCREENS.fail });
+  assert.deepEqual(resultOf(view('over', null)), { key: 'over', art: SCREENS.fail });
+  assert.deepEqual(resultOf(view('start', null, {})), { key: 'out', art: SCREENS.fail });
 });

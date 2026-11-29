@@ -30,3 +30,21 @@ export function faceOf(suspect) {
   const [x, y, size] = FACES[SUSPECTS.indexOf(suspect)];
   return { ...ART[suspect], crop: { x, y, w: size, h: size } };
 }
+
+export const tokenOf = (suspect) => `./assets/token_${SUSPECT_FILES[SUSPECTS.indexOf(suspect)]}.png`;
+
+export const SCREENS = {
+  title: './assets/title.webp',
+  win: './assets/win.webp',
+  fail: './assets/fail.webp',
+  envelope: './assets/envelope.png',
+  cardBack: './assets/card_back.webp',
+};
+
+// 지금 띄울 결과창. 게임이 끝났거나 내가 틀린 선언으로 탈락했을 때만 있다.
+export function resultOf(view) {
+  if (view.turn.phase === 'over') {
+    return { key: 'over', art: view.winner === view.me ? SCREENS.win : SCREENS.fail };
+  }
+  return view.accusation?.solution ? { key: 'out', art: SCREENS.fail } : null;
+}

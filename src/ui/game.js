@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { renderBoard } from './board-view.js';
 import { renderNotes } from './notes.js';
 import { cardTile, avatar } from './cards.js';
+import { SCREENS, resultOf } from './art.js';
 import { SUSPECTS, WEAPONS, ROOMS, CENTER, PASSAGES } from '../engine/cards.js';
 import { viewFromRoom } from '../store/codec.js';
 
@@ -12,6 +13,8 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
   let signature = '';
   let ui = { version: 0, pick: {}, confirm: null, sent: false };
   let marks = null;
+  const closed = new Set(); // 닫은 결과창
+  let dialog = null; // 봇이 움직여 화면을 다시 그려도 같은 결과창을 계속 쓴다.
 
   const redraw = () => {
     signature = '';
@@ -51,7 +54,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
     // 내 자료가 아직 안 왔으면 기다린다.
     if (!room.hands?.[store.uid]) return;
     marks ??= room.notes?.[store.uid] ?? {};
-    const sig = JSON.stringify([room.public.version, room.hands[store.uid], room.private?.[store.uid], room.presence, room.meta, marks, ui.pick, ui.confirm, ui.sent]);
+    const sig = JSON.stringify([room.public.version, room.hands[store.uid], room.private?.[store.uid], room.presence, room.meta, marks, ui.pick, ui.confirm, ui.sent, [...closed]]);
     if (sig === signature) return;
     if (room.public.version !== ui.version) {
       ui = { version: room.public.version, pick: {}, confirm: null, sent: false };
@@ -85,7 +88,9 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
           class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
         },
         avatar(seatOf(id).suspect),
-        `${nameOf(id)} (${seatOf(id).suspect}, ${view.handCounts[id]}장)`,
+        `${nameOf(id)} (${seatOf(id).suspect}, `,
+        h('img', { class: 'back', src: SCREENS.cardBack, alt: '카드' }),
+        `${view.handCounts[id]}장)`,
         view.eliminated[id] && ' 탈락', away(id) && ' 끊김'))),
         h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
         h('button', { class: 'quiet', onclick: onLeave }, '나가기')),
@@ -98,8 +103,36 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
           view.publicCards.length > 0 && [h('h2', null, '모두에게 공개된 카드'),
             h('ul', { class: 'cards open' }, view.publicCards.map((c) => cardTile(c)))]),
         h('section', { class: 'panel log-panel' }, h('h2', null, '기록'), log)),
-      renderNotes(view, marks, nameOf, saveNotes)));
+      renderNotes(view, marks, nameOf, saveNotes),
+      resultDialog(view, nameOf)));
     log.scrollTop = atBottom ? log.scrollHeight : scroll;
+  }
+
+  // 게임 종료와 탈락은 판 위에 크게 알린다. 닫으면 판을 볼 수 있다.
+  function resultDialog(view, nameOf) {
+    const result = resultOf(view);
+    if (!result || closed.has(result.key)) return null;
+    if (dialog?.key !== result.key) dialog = { key: result.key, node: buildDialog(view, nameOf, result) };
+    return dialog.node;
+  }
+
+  function buildDialog(view, nameOf, result) {
+    const over = result.key === 'over';
+    const solution = over ? view.reveal.solution : view.accusation.solution;
+    const title = !over ? '틀렸습니다. 탈락했습니다.'
+      : !view.winner ? '아무도 맞히지 못했습니다'
+        : view.winner === view.me ? '정답입니다. 이겼습니다!' : `${nameOf(view.winner)} 승리`;
+    return h('div', { class: 'overlay' },
+      h('section', { class: 'result', role: 'dialog', 'aria-label': title },
+        h('img', { class: 'scene', src: result.art, alt: '' }),
+        h('h2', null, title),
+        !over && h('p', { class: 'hint' }, '정답은 나에게만 보입니다. 카드는 계속 보여줘야 합니다.'),
+        h('div', { class: 'answer' },
+          h('img', { class: 'envelope', src: SCREENS.envelope, alt: '사건 봉투' }),
+          h('ul', { class: 'cards solution' }, [solution.suspect, solution.weapon, solution.room].map((c) => cardTile(c)))),
+        h('div', { class: 'buttons' },
+          h('button', { onclick: () => { closed.add(result.key); redraw(); } }, '판 보기'),
+          over && h('button', { class: 'primary', onclick: onLeave }, '새 게임'))));
   }
 
   function chips(key, options, label) {
@@ -147,10 +180,15 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
       const waiting = turn.phase === 'disprove'
         ? `${nameOf(suggestion.asking)}의 카드 확인을 기다리는 중`
         : `${nameOf(turn.seat)}의 차례`;
-      return [h('h2', null, waiting), dice, said, out];
+      // 남이 카드를 받는 장면은 뒷면만 보여준다.
+      const passed = turn.phase === 'result' && suggestion.shownBy
+        && h('div', { class: 'passed' }, h('img', { class: 'back', src: SCREENS.cardBack, alt: '뒤집힌 카드' }),
+          `${nameOf(suggestion.shownBy)} → ${nameOf(suggestion.by)}`);
+      return [h('h2', null, waiting), dice, said, passed, out];
     }
     if (ui.confirm === 'center') {
       return [h('h2', null, '중앙에 들어갈까요?'),
+        h('img', { class: 'envelope', src: SCREENS.envelope, alt: '' }),
         h('p', null, '들어가면 바로 정답을 선언해야 합니다. 틀리면 탈락합니다.'),
         h('button', { class: 'danger', onclick: () => send({ type: 'move', to: CENTER }) }, '들어가기'),
         h('button', { onclick: () => { ui.confirm = null; redraw(); } }, '돌아가기')];
