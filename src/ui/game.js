@@ -174,8 +174,12 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
     }
     if (turn.phase === 'disprove') return [h('h2', null, `${nameOf(suggestion.asking)}의 카드 확인을 기다리는 중`), said];
     if (turn.phase === 'result') {
-      const shown = suggestion.shownBy && view.seen.at(-1);
-      return [h('h2', null, shown ? `${nameOf(shown.from)}가 보여준 카드` : '아무도 보여주지 못했습니다'),
+      // 온라인에서는 받은 카드가 공개 상태보다 조금 늦게 올 수 있다.
+      const last = view.seen.at(-1);
+      const shown = suggestion.shownBy && last?.from === suggestion.shownBy ? last : null;
+      const title = !suggestion.shownBy ? '아무도 보여주지 못했습니다'
+        : shown ? `${nameOf(shown.from)}가 보여준 카드` : '카드를 받는 중…';
+      return [h('h2', null, title),
         shown && h('p', { class: 'shown' }, shown.card), said,
         h('button', { class: 'primary', onclick: () => send({ type: 'ack' }) }, '확인')];
     }

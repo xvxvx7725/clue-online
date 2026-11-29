@@ -53,3 +53,13 @@ export function canWrite(room, uid, path, value, now) {
       return false;
   }
 }
+
+// 이 uid가 구독해야 하는 방 하위 경로. 모두 canRead를 통과하는 것만 담는다.
+export function readablePaths(room, uid) {
+  const paths = [...OPEN];
+  const member = Boolean(room?.members?.[uid]);
+  if (member) paths.push('public', `notes/${uid}`);
+  if (isHost(room, uid)) paths.push('hands', 'private', 'actions', 'secret');
+  else if (member) paths.push(`hands/${uid}`, `private/${uid}`, `actions/${uid}`);
+  return paths;
+}
