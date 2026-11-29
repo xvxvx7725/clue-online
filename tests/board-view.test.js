@@ -11,7 +11,7 @@ const element = (_ns, tag) => ({
   append(...nodes) { this.children.push(...nodes); },
 });
 
-test('판에는 말만 있고 도구는 그리지 않음', () => {
+test('판에는 참가자의 말만 있고 도구는 그리지 않음', () => {
   globalThis.document = { createElementNS: element };
   const hrefs = [];
   const walk = (node) => {
@@ -20,6 +20,6 @@ test('판에는 말만 있고 도구는 그리지 않음', () => {
     node.children.forEach(walk);
   };
   walk(renderBoard(seatView(game(), 'a'), null, () => {}));
-  assert.equal(hrefs.filter((h) => h.includes('token_')).length, 6);
+  assert.equal(hrefs.filter((h) => h.includes('token_')).length, 3);
   assert.deepEqual(hrefs.filter((h) => h.includes('weapon_')), []);
 });

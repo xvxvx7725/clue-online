@@ -36,7 +36,7 @@ test('어려움 연쇄', () => {
 });
 
 test('선언 조건', () => {
-  const s = game({ at: { 플럼: { x: 10, y: 7 } } });
+  const s = game({ at: { 보라: { x: 10, y: 7 } } });
   const rolled = applyAction(s, 'a', { type: 'roll' }, () => 0.5).state;
   for (const level of ['normal', 'hard']) {
     const action = decide(seatView(rolled, 'a'), level, makeRng(1));

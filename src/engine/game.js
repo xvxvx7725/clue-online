@@ -1,4 +1,4 @@
-import { SUSPECTS, WEAPONS, ROOMS, CENTER, PASSAGES } from './cards.js';
+import { SUSPECTS, WEAPONS, ROOMS, PIECES, CENTER, PASSAGES } from './cards.js';
 import { reachable } from './board.js';
 import { shuffle } from './rng.js';
 
@@ -6,9 +6,9 @@ const clone = (v) => structuredClone(v);
 
 export function createGame(seats, rng) {
   if (seats.length < 3 || seats.length > 6) throw new Error('인원은 3~6명이어야 합니다');
-  const suspects = new Set(seats.map((s) => s.suspect));
-  if (suspects.size !== seats.length || !seats.every((s) => SUSPECTS.includes(s.suspect))) {
-    throw new Error('캐릭터는 서로 달라야 합니다');
+  const colors = new Set(seats.map((s) => s.color));
+  if (colors.size !== seats.length || !seats.every((s) => PIECES.includes(s.color))) {
+    throw new Error('말 색은 서로 달라야 합니다');
   }
   const ordered = shuffle(seats, rng).map((s) => ({ ...s }));
   const order = ordered.map((s) => s.id);
@@ -23,14 +23,13 @@ export function createGame(seats, rng) {
     version: 1,
     seats: ordered,
     order,
-    tokens: Object.fromEntries(SUSPECTS.map((s) => [s, { room: CENTER }])),
+    tokens: Object.fromEntries(ordered.map((s) => [s.color, { room: CENTER }])),
     weapons: Object.fromEntries(WEAPONS.map((w, i) => [w, weaponRooms[i]])),
     solution,
     hands,
     publicCards: rest.slice(each * order.length),
     turn: { seat: order[0], phase: 'start', dice: null },
     suggestion: null,
-    dragged: {},
     eliminated: {},
     winner: null,
     log: [],
@@ -38,8 +37,8 @@ export function createGame(seats, rng) {
   };
 }
 
-const suspectOf = (state, id) => state.seats.find((s) => s.id === id).suspect;
-const posOf = (state, id) => state.tokens[suspectOf(state, id)];
+const colorOf = (state, id) => state.seats.find((s) => s.id === id).color;
+const posOf = (state, id) => state.tokens[colorOf(state, id)];
 
 function matchesFor(state, id) {
   const s = state.suggestion;
@@ -48,9 +47,9 @@ function matchesFor(state, id) {
 }
 
 function destinations(state, id) {
-  const mine = suspectOf(state, id);
+  const mine = colorOf(state, id);
   const blocked = new Set(Object.entries(state.tokens)
-    .filter(([s, p]) => s !== mine && !p.room)
+    .filter(([color, p]) => color !== mine && !p.room)
     .map(([, p]) => `${p.x},${p.y}`));
   if (!state.turn.dice) return { cells: [], rooms: [] };
   const [a, b] = state.turn.dice;
@@ -75,7 +74,6 @@ export function legalActions(state, seatId) {
   const types = ['roll'];
   if (room && room !== CENTER) {
     if (PASSAGES[room]) types.push('passage');
-    if (state.dragged[seatId]) types.push('suggestHere');
     types.push('pass');
   }
   return { ...none, types };
@@ -84,7 +82,6 @@ export function legalActions(state, seatId) {
 function nextTurn(state) {
   const { order } = state;
   const current = state.turn.seat;
-  delete state.dragged[current];
   state.suggestion = null;
   const from = order.indexOf(current);
   for (let i = 1; i <= order.length; i++) {
@@ -107,9 +104,6 @@ function finish(state, winner) {
 function suggest(state, seatId, suspect, weapon) {
   const room = posOf(state, seatId).room;
   state.log.push({ t: 'suggest', seat: seatId, suspect, weapon, room });
-  const target = state.seats.find((s) => s.suspect === suspect);
-  if (target && target.id !== seatId && state.tokens[suspect].room !== room) state.dragged[target.id] = true;
-  state.tokens[suspect] = { room };
   state.weapons[weapon] = room;
   state.suggestion = { by: seatId, suspect, weapon, room, asking: null, shownBy: null };
   const from = state.order.indexOf(seatId);
@@ -136,25 +130,24 @@ const handlers = {
     if (!dest.cells.length && !dest.rooms.length) nextTurn(state);
   },
   move(state, id, { to }, _rng, legal) {
-    const suspect = suspectOf(state, id);
+    const color = colorOf(state, id);
     if (legal.dest.rooms.includes(to)) {
-      state.tokens[suspect] = { room: to };
+      state.tokens[color] = { room: to };
       state.log.push({ t: 'move', seat: id, to });
       state.turn.phase = to === CENTER ? 'accuse' : 'suggest';
     } else if (legal.dest.cells.includes(to)) {
       const [x, y] = to.split(',').map(Number);
-      state.tokens[suspect] = { x, y };
+      state.tokens[color] = { x, y };
       state.log.push({ t: 'move', seat: id, to });
       nextTurn(state);
     } else return '갈 수 없는 곳입니다';
   },
   passage(state, id) {
     const to = PASSAGES[posOf(state, id).room];
-    state.tokens[suspectOf(state, id)] = { room: to };
+    state.tokens[colorOf(state, id)] = { room: to };
     state.log.push({ t: 'move', seat: id, to });
     state.turn.phase = 'suggest';
   },
-  suggestHere(state) { state.turn.phase = 'suggest'; },
   pass(state) { nextTurn(state); },
   suggest(state, id, { suspect, weapon }) {
     if (!SUSPECTS.includes(suspect) || !WEAPONS.includes(weapon)) return '용의자와 도구를 골라 주세요';

@@ -4,7 +4,7 @@ import { renderLobby } from './lobby.js';
 import { createGameScreen } from './game.js';
 import { createMemoryBackend } from '../store/memory.js';
 import { runHost } from '../host/host.js';
-import { freeSuspect } from '../host/rules.js';
+import { freeColor } from '../host/rules.js';
 
 const remember = {
   get() { try { return localStorage.getItem('clue-name') ?? ''; } catch { return ''; } },
@@ -66,7 +66,7 @@ export function startApp(root, makeOnlineStore) {
         // 혼자 연습은 봇 둘을 미리 앉혀 둔다.
         let seats = await store.read(code, 'seats');
         for (const [i, level] of [[1, 'normal'], [2, 'normal']]) {
-          const seat = { name: `봇 ${i}`, suspect: freeSuspect(seats), isBot: true, level, joinedAt: store.now() + i };
+          const seat = { name: `봇 ${i}`, color: freeColor(seats), isBot: true, level, joinedAt: store.now() + i };
           await store.update(code, { [`seats/bot-${i}`]: seat });
           seats = { ...seats, [`bot-${i}`]: seat };
         }

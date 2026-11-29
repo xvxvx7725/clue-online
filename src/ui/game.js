@@ -87,8 +87,8 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
           class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
         },
-        avatar(seatOf(id).suspect),
-        `${nameOf(id)} (${seatOf(id).suspect}, `,
+        avatar(seatOf(id).color),
+        `${nameOf(id)} (${seatOf(id).color}, `,
         h('img', { class: 'back', src: SCREENS.cardBack, alt: '카드' }),
         `${view.handCounts[id]}장)`,
         view.eliminated[id] && ' 탈락', away(id) && ' 끊김'))),
@@ -194,11 +194,10 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('button', { onclick: () => { ui.confirm = null; redraw(); } }, '돌아가기')];
     }
     if (turn.phase === 'start') {
-      const here = view.tokens[view.seats.find((p) => p.id === view.me).suspect].room;
+      const here = view.tokens[view.seats.find((p) => p.id === view.me).color].room;
       const labels = {
         roll: '주사위 굴리기',
         passage: `비밀 통로로 ${PASSAGES[here]} 가기`,
-        suggestHere: `${here}에서 바로 추리`,
         pass: '머무르고 차례 넘기기',
       };
       return [h('h2', null, '내 차례'),
@@ -206,7 +205,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
     }
     if (turn.phase === 'move') return [h('h2', null, '이동할 곳을 누르세요'), dice, h('p', { class: 'hint' }, '게임판에 표시된 칸이나 방으로 갈 수 있습니다.')];
     if (turn.phase === 'suggest') {
-      const here = view.tokens[view.seats.find((p) => p.id === view.me).suspect].room;
+      const here = view.tokens[view.seats.find((p) => p.id === view.me).color].room;
       const ready = ui.pick.suspect && ui.pick.weapon;
       return [h('h2', null, `${here}에서 추리`),
         chips('suspect', SUSPECTS, '누가'), chips('weapon', WEAPONS, '무엇으로'),

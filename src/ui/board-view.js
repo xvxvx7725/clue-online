@@ -64,7 +64,7 @@ export function renderBoard(view, dest, onPick) {
   const inRoom = {};
   const crowd = {};
   for (const pos of Object.values(view.tokens)) if (pos.room) crowd[pos.room] = (crowd[pos.room] ?? 0) + 1;
-  Object.entries(view.tokens).forEach(([suspect, pos]) => {
+  Object.entries(view.tokens).forEach(([color, pos]) => {
     let cx;
     let cy;
     if (pos.room) {
@@ -78,15 +78,15 @@ export function renderBoard(view, dest, onPick) {
       cx = pos.x + 0.5;
       cy = pos.y + 0.5;
     }
-    const seat = view.seats.find((p) => p.suspect === suspect);
-    const mine = seat?.id === view.me;
+    const seat = view.seats.find((p) => p.color === color);
+    const mine = seat.id === view.me;
     nodes.push(s('g', {
-      class: `token${seat ? '' : ' spare'}${mine ? ' mine' : ''}`,
+      class: `token${mine ? ' mine' : ''}`,
       transform: `translate(${cx} ${cy}) scale(${mine ? 1.12 : 0.95})`,
     },
-    s('title', null, seat ? `${suspect} — ${seat.name}` : suspect),
+    s('title', null, `${color} 탐정 — ${seat.name}`),
     s('ellipse', { cx: 0, cy: 0.58, rx: 0.5, ry: 0.13, class: 'shadow' }),
-    s('image', { href: tokenOf(suspect), x: -0.5, y: -0.72, width: 1, height: 1.4 })));
+    s('image', { href: tokenOf(color), x: -0.5, y: -0.72, width: 1, height: 1.4 })));
   });
 
   return s('svg', { viewBox: `-0.2 -0.2 ${WIDTH + 0.4} ${HEIGHT + 0.4}`, class: 'board', 'aria-label': '게임판' }, nodes);

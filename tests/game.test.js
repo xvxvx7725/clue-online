@@ -28,6 +28,8 @@ test('분배', () => {
 
 test('준비', () => {
   const s = createGame(seats(3), makeRng(2));
+  // 참가자의 탐정말만 판에 있다.
+  assert.deepEqual(Object.keys(s.tokens).sort(), s.seats.map((p) => p.color).sort());
   assert.ok(Object.values(s.tokens).every((p) => p.room === CENTER));
   const rooms = Object.values(s.weapons);
   assert.equal(new Set(rooms).size, 6);
@@ -36,64 +38,58 @@ test('준비', () => {
   assert.throws(() => createGame(seats(2), makeRng(1)));
   assert.throws(() => createGame([...seats(6), seat('g', 0)], makeRng(1)));
   assert.throws(() => createGame([seat('a', 0), seat('b', 0), seat('c', 1)], makeRng(1)));
+  assert.throws(() => createGame([seat('a', 0, { color: '플럼' }), seat('b', 1), seat('c', 2)], makeRng(1)));
 });
 
 test('이동 결과', () => {
-  let s = ok(game({ at: { 플럼: { x: 6, y: 2 } } }), 'a', { type: 'roll' });
+  let s = ok(game({ at: { 보라: { x: 6, y: 2 } } }), 'a', { type: 'roll' });
   assert.deepEqual(s.turn.dice, [4, 4]);
   assert.equal(s.turn.phase, 'move');
   assert.equal(ok(s, 'a', { type: 'move', to: '식당' }).turn.phase, 'suggest');
   const cell = legalActions(s, 'a').dest.cells[0];
   const moved = ok(s, 'a', { type: 'move', to: cell });
   assert.deepEqual(moved.turn, { seat: 'b', phase: 'start', dice: null });
-  s = ok(game({ at: { 플럼: { x: 10, y: 7 } } }), 'a', { type: 'roll' });
+  s = ok(game({ at: { 보라: { x: 10, y: 7 } } }), 'a', { type: 'roll' });
   assert.equal(ok(s, 'a', { type: 'move', to: CENTER }).turn.phase, 'accuse');
 });
 
 test('갈 곳 없음', () => {
   const doors = DOORS.filter((d) => d.room === '부엌');
-  const s = game({ at: { 플럼: { room: '부엌' }, 화이트: { x: doors[0].x, y: doors[0].y }, 스칼렛: { x: doors[1].x, y: doors[1].y } } });
+  const s = game({ at: { 보라: { room: '부엌' }, 하양: { x: doors[0].x, y: doors[0].y }, 빨강: { x: doors[1].x, y: doors[1].y } } });
   assert.equal(ok(s, 'a', { type: 'roll' }).turn.seat, 'b');
 });
 
 test('통로', () => {
-  const s = ok(game({ at: { 플럼: { room: '부엌' } } }), 'a', { type: 'passage' });
-  assert.deepEqual(s.tokens['플럼'], { room: '서재' });
+  const s = ok(game({ at: { 보라: { room: '부엌' } } }), 'a', { type: 'passage' });
+  assert.deepEqual(s.tokens['보라'], { room: '서재' });
   assert.equal(s.turn.phase, 'suggest');
-  no(game({ at: { 플럼: { room: '식당' } } }), 'a', { type: 'passage' });
+  no(game({ at: { 보라: { room: '식당' } } }), 'a', { type: 'passage' });
   no(game(), 'a', { type: 'passage' });
 });
 
-test('끌려옴', () => {
-  let s = game({ at: { 플럼: { room: '식당' } }, phase: 'suggest' });
-  s = ok(s, 'a', { type: 'suggest', suspect: '화이트', weapon: '렌치' });
-  assert.equal(s.dragged.b, true);
-  s = ok(s, 'b', { type: 'show', card: '렌치' });
-  s = ok(s, 'a', { type: 'ack' });
-  assert.ok(legalActions(s, 'b').types.includes('suggestHere'));
-  const here = ok(s, 'b', { type: 'suggestHere' });
-  assert.equal(here.turn.phase, 'suggest');
-  // 쓰지 않고 차례를 넘기면 사라진다
-  assert.ok(!ok(s, 'b', { type: 'pass' }).dragged.b);
-
-  let same = game({ at: { 플럼: { room: '식당' }, 화이트: { room: '식당' } }, phase: 'suggest' });
-  same = ok(same, 'a', { type: 'suggest', suspect: '화이트', weapon: '렌치' });
-  assert.ok(!same.dragged.b);
+test('추리는 아무 말도 옮기지 않음', () => {
+  const start = game({ at: { 보라: { room: '식당' }, 하양: { x: 6, y: 6 } }, phase: 'suggest' });
+  let s = ok(start, 'a', { type: 'suggest', suspect: '화이트', weapon: '렌치' });
+  assert.deepEqual(s.tokens, start.tokens);
+  s = ok(ok(s, 'b', { type: 'show', card: '렌치' }), 'a', { type: 'ack' });
+  assert.deepEqual(legalActions(s, 'b').types, ['roll']);
+  no(s, 'b', { type: 'suggestHere' });
+  assert.equal(s.dragged, undefined);
 });
 
 test('머무르기', () => {
-  assert.equal(ok(game({ at: { 플럼: { room: '식당' } } }), 'a', { type: 'pass' }).turn.seat, 'b');
+  assert.equal(ok(game({ at: { 보라: { room: '식당' } } }), 'a', { type: 'pass' }).turn.seat, 'b');
   no(game(), 'a', { type: 'pass' });
-  no(game({ at: { 플럼: { x: 6, y: 2 } } }), 'a', { type: 'pass' });
-  no(game({ at: { 플럼: { room: '식당' } }, phase: 'move' }), 'a', { type: 'pass' });
+  no(game({ at: { 보라: { x: 6, y: 2 } } }), 'a', { type: 'pass' });
+  no(game({ at: { 보라: { room: '식당' } }, phase: 'move' }), 'a', { type: 'pass' });
 });
 
 test('추리', () => {
-  const start = game({ at: { 플럼: { room: '식당' } }, phase: 'suggest' });
+  const start = game({ at: { 보라: { room: '식당' } }, phase: 'suggest' });
   start.eliminated.c = true;
   let s = ok(start, 'a', { type: 'suggest', suspect: '피콕', weapon: '단검' });
   assert.deepEqual(s.suggestion, { by: 'a', suspect: '피콕', weapon: '단검', room: '식당', asking: 'c', shownBy: null });
-  assert.deepEqual(s.tokens['피콕'], { room: '식당' });
+  assert.deepEqual(s.tokens, start.tokens);
   assert.equal(s.weapons['단검'], '식당');
   assert.ok(s.log.some((e) => e.t === 'none' && e.seat === 'b'));
   assert.deepEqual(legalActions(s, 'c').matches, ['피콕']);
@@ -107,7 +103,7 @@ test('추리', () => {
 });
 
 test('아무도 없음', () => {
-  let s = game({ at: { 플럼: { room: '마당' } }, phase: 'suggest' });
+  let s = game({ at: { 보라: { room: '마당' } }, phase: 'suggest' });
   s = ok(s, 'a', { type: 'suggest', suspect: '플럼', weapon: '밧줄' });
   assert.equal(s.turn.phase, 'result');
   assert.equal(s.suggestion.shownBy, null);
@@ -144,13 +140,13 @@ test('차례 넘기기(skip)', () => {
   for (const phase of ['start', 'move', 'suggest', 'result', 'accuse']) {
     assert.equal(ok(game({ phase }), 'a', { type: 'skip' }).turn.seat, 'b', phase);
   }
-  let s = game({ at: { 플럼: { room: '식당' } }, phase: 'suggest' });
+  let s = game({ at: { 보라: { room: '식당' } }, phase: 'suggest' });
   s = ok(s, 'a', { type: 'suggest', suspect: '피콕', weapon: '렌치' });
   no(s, 'a', { type: 'skip' });
 });
 
 test('잘못된 행동', () => {
-  const s = game({ at: { 플럼: { x: 6, y: 2 } } });
+  const s = game({ at: { 보라: { x: 6, y: 2 } } });
   const before = structuredClone(s);
   no(s, 'b', { type: 'roll' });
   no(s, 'zz', { type: 'roll' });
@@ -162,7 +158,7 @@ test('잘못된 행동', () => {
   no(moving, 'a', { type: 'move', to: '서재' });
   no(moving, 'a', { type: 'move', to: '99,99' });
   no(moving, 'a', { type: 'move' });
-  const sug = game({ at: { 플럼: { room: '식당' } }, phase: 'suggest' });
+  const sug = game({ at: { 보라: { room: '식당' } }, phase: 'suggest' });
   no(sug, 'a', { type: 'suggest', suspect: '없는사람', weapon: '렌치' });
   no(sug, 'a', { type: 'suggest', suspect: '렌치', weapon: '피콕' });
   const dis = ok(sug, 'a', { type: 'suggest', suspect: '피콕', weapon: '렌치' });

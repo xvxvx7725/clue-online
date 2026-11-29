@@ -4,10 +4,8 @@ export const ROOMS = ['마당', '게임룸', '서재', '식당', '차고', '거�
 export const ALL_CARDS = [...SUSPECTS, ...WEAPONS, ...ROOMS];
 export const CENTER = '중앙';
 
-export const COLORS = {
-  플럼: '#7b4fa6', 화이트: '#f4f1e8', 스칼렛: '#c8342f',
-  그린: '#2f8f55', 머스타드: '#d9a420', 피콕: '#2b6cc4',
-};
+// 참가자의 탐정말 색. 용의자와는 관계가 없다.
+export const PIECES = ['보라', '하양', '빨강', '초록', '노랑', '파랑'];
 
 export const PASSAGES = { 부엌: '서재', 서재: '부엌', 마당: '차고', 차고: '마당' };
 

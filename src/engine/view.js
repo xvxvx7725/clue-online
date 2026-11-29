@@ -16,7 +16,6 @@ export function seatView(state, seatId) {
       ?? Object.fromEntries(state.order.map((id) => [id, state.hands[id].length])),
     turn: state.turn,
     suggestion: state.suggestion,
-    dragged: Boolean(state.dragged[seatId]),
     eliminated: state.eliminated,
     winner: state.winner,
     log: state.log,

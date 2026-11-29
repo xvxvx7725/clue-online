@@ -1,4 +1,4 @@
-import { SUSPECTS } from '../engine/cards.js';
+import { PIECES } from '../engine/cards.js';
 import { seatView } from '../engine/view.js';
 import { legalActions } from '../engine/game.js';
 import { pick } from '../engine/rng.js';
@@ -11,9 +11,9 @@ export const BOT_DELAY = 1000;
 
 export const cleanName = (s) => Array.from(String(s ?? '').trim()).slice(0, 12).join('').trim() || '손님';
 
-export function freeSuspect(seats) {
-  const used = new Set(Object.values(seats ?? {}).map((s) => s.suspect));
-  return SUSPECTS.find((s) => !used.has(s)) ?? null;
+export function freeColor(seats) {
+  const used = new Set(Object.values(seats ?? {}).map((s) => s.color));
+  return PIECES.find((color) => !used.has(color)) ?? null;
 }
 
 export function nextBotId(seats) {
@@ -28,8 +28,8 @@ export function canStart(seats) {
   if (list.length < 3) return fail('3명 이상이어야 합니다. 봇을 추가해 주세요.');
   if (list.length > 6) return fail('6명까지만 할 수 있습니다.');
   if (!list.some((s) => !s.isBot)) return fail('사람이 한 명 이상 있어야 합니다.');
-  if (!list.every((s) => SUSPECTS.includes(s.suspect))) return fail('모두 캐릭터를 골라야 합니다.');
-  if (new Set(list.map((s) => s.suspect)).size !== list.length) return fail('같은 캐릭터를 고른 사람이 있습니다.');
+  if (!list.every((s) => PIECES.includes(s.color))) return fail('모두 말 색을 골라야 합니다.');
+  if (new Set(list.map((s) => s.color)).size !== list.length) return fail('같은 색을 고른 사람이 있습니다.');
   return { ok: true, reason: '' };
 }
 

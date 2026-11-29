@@ -1,5 +1,5 @@
 // 두 저장소가 함께 쓰는 방 만들기·입장·나가기. store.read/update/now/uid만 사용한다.
-import { cleanName, freeSuspect } from '../host/rules.js';
+import { cleanName, freeColor } from '../host/rules.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const makeCode = (random = Math.random) =>
@@ -10,7 +10,7 @@ async function sit(store, code, name, seats) {
   const at = store.now();
   await store.update(code, {
     [`members/${store.uid}`]: { name: clean, joinedAt: at },
-    [`seats/${store.uid}`]: { name: clean, suspect: freeSuspect(seats), isBot: false, joinedAt: at },
+    [`seats/${store.uid}`]: { name: clean, color: freeColor(seats), isBot: false, joinedAt: at },
     [`presence/${store.uid}`]: { online: true, at },
   });
 }

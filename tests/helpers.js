@@ -1,9 +1,9 @@
 import { createGame } from '../src/engine/game.js';
 import { makeRng } from '../src/engine/rng.js';
-import { SUSPECTS } from '../src/engine/cards.js';
+import { PIECES } from '../src/engine/cards.js';
 
 export const seat = (id, i, extra = {}) =>
-  ({ id, name: id, suspect: SUSPECTS[i], isBot: false, level: null, ...extra });
+  ({ id, name: id, color: PIECES[i], isBot: false, level: null, ...extra });
 
 export const seats = (n, extra) => Array.from({ length: n }, (_, i) => seat('abcdef'[i], i, extra));
 
@@ -20,7 +20,7 @@ export function game(patch = {}) {
   };
   state.publicCards = [];
   state.turn = { seat: 'a', phase: patch.phase ?? 'start', dice: null };
-  for (const [suspect, pos] of Object.entries(patch.at ?? {})) state.tokens[suspect] = pos;
+  for (const [color, pos] of Object.entries(patch.at ?? {})) state.tokens[color] = pos;
   if (patch.hands) state.hands = patch.hands;
   if (patch.solution) state.solution = patch.solution;
   return state;

@@ -10,7 +10,7 @@ export async function startGame(store, code, room, rng = Math.random) {
   const check = canStart(room.seats);
   if (!check.ok) throw new Error(check.reason);
   const seats = Object.entries(room.seats).map(([id, s]) => ({
-    id, name: s.name, suspect: s.suspect, isBot: Boolean(s.isBot), level: s.level ?? null,
+    id, name: s.name, color: s.color, isBot: Boolean(s.isBot), level: s.level ?? null,
   }));
   await store.update(code, { ...toPaths(createGame(seats, rng)), 'meta/status': 'playing' });
 }

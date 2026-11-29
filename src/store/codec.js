@@ -21,7 +21,6 @@ export function toPaths(state) {
     handCounts: Object.fromEntries(state.order.map((id) => [id, state.hands[id].length])),
     turn: state.turn,
     suggestion: state.suggestion,
-    dragged: state.dragged,
     eliminated: state.eliminated,
     winner: state.winner,
     log: state.log,
@@ -47,7 +46,6 @@ function publicState(p) {
     publicCards: list(p.publicCards),
     turn: { seat: p.turn.seat, phase: p.turn.phase, dice: p.turn.dice ? list(p.turn.dice) : null },
     suggestion: s ? { ...s, asking: s.asking ?? null, shownBy: s.shownBy ?? null } : null,
-    dragged: p.dragged ?? {},
     eliminated: p.eliminated ?? {},
     winner: p.winner ?? null,
     log: list(p.log).map((e) => {

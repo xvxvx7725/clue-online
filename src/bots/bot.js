@@ -45,12 +45,10 @@ export function decide(view, level, rng) {
     if (!hard) return candidates.room.includes(room) ? 2 : 0;
     return candidates.room.includes(room) || view.hand.includes(room) ? 2 : 0;
   };
-  const mySuspect = view.seats.find((s) => s.id === view.me).suspect;
-  const here = view.tokens[mySuspect];
+  const here = view.tokens[view.seats.find((s) => s.id === view.me).color];
 
   if (types.includes('roll')) {
     if (!solved) {
-      if (types.includes('suggestHere') && value(here.room) > 0) return { type: 'suggestHere' };
       if (types.includes('passage') && value(PASSAGES[here.room]) === 2) return { type: 'passage' };
     }
     return { type: 'roll' };

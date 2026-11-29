@@ -33,7 +33,7 @@ test('왕복', () => {
 });
 
 test('참가자 시야', () => {
-  const state = game({ at: { 플럼: { x: 6, y: 2 } } });
+  const state = game({ at: { 보라: { x: 6, y: 2 } } });
   const rolled = applyAction(state, 'a', { type: 'roll' }, () => 0.5).state;
   const won = applyAction(game({ phase: 'accuse' }), 'a', { type: 'accuse', ...state.solution }, () => 0).state;
   for (const s of [state, rolled, won]) {
@@ -58,9 +58,9 @@ const read = (store, code) => new Promise((resolve) => {
 });
 const startPaths = (state) => ({ ...toPaths(state), 'meta/status': 'playing' });
 const twoPlayers = () => createGame([
-  { id: 'h', name: '방장', suspect: '플럼', isBot: false, level: null },
-  { id: 'g', name: '손님', suspect: '그린', isBot: false, level: null },
-  { id: 'bot-1', name: '봇', suspect: '피콕', isBot: true, level: 'hard' },
+  { id: 'h', name: '방장', color: '보라', isBot: false, level: null },
+  { id: 'g', name: '손님', color: '초록', isBot: false, level: null },
+  { id: 'bot-1', name: '봇', color: '파랑', isBot: true, level: 'hard' },
 ], makeRng(3));
 
 test('방 코드와 입장', async () => {
@@ -68,10 +68,10 @@ test('방 코드와 입장', async () => {
   assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
   const room = await read(guest, code);
   assert.deepEqual(Object.keys(room.members).sort(), ['g', 'h']);
-  assert.notEqual(room.seats.h.suspect, room.seats.g.suspect);
+  assert.notEqual(room.seats.h.color, room.seats.g.color);
   await assert.rejects(outsider.joinRoom('ZZZZZZ', 'x'));
   for (let i = 1; i <= 4; i++) {
-    await host.update(code, { [`seats/bot-${i}`]: { name: `봇${i}`, suspect: null, isBot: true, level: 'normal', joinedAt: i } });
+    await host.update(code, { [`seats/bot-${i}`]: { name: `봇${i}`, color: null, isBot: true, level: 'normal', joinedAt: i } });
   }
   await assert.rejects(outsider.joinRoom(code, 'x'));
 });
