@@ -70,8 +70,8 @@ export function createMemoryBackend({ now = Date.now } = {}) {
           notify(listener);
           return () => listeners.delete(listener);
         },
-        createRoom: (name) => createRoomWith(store, name),
-        joinRoom: (code, name) => joinRoomWith(store, code, name),
+        createRoom: (name, extra) => createRoomWith(store, name, extra),
+        joinRoom: (code, name, extra) => joinRoomWith(store, code, name, extra),
         leave: (code) => leaveWith(store, code),
         sendAction: (code, action) => store.update(code, { [`actions/${uid}`]: action }),
         async claimHost(code) {
