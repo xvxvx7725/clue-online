@@ -149,3 +149,34 @@ test('게임 중 다른 탭에서 로그인이 바뀌면 첫 화면으로', asyn
   await until(app.onHome);
   await until(() => app.box().includes('아이디로 로그인'));
 });
+
+test('보안 규칙을 게시하기 전: 안내와 로그아웃, 게임은 가능', async () => {
+  const denied = async () => { throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' }); };
+  const app = await browser({ accounts: (a) => ({ ...a, games: denied, saveGame: denied, profile: denied }) }).start();
+  await until(() => app.box().includes('보안 규칙'));
+  await app.play();
+  assert.ok(app.inGame());
+  await app.quit();
+  await until(app.onHome);
+  await until(() => app.box().includes('로그아웃'));
+  app.press('로그아웃');
+  await until(() => app.box().includes('아이디로 로그인'));
+});
+
+test('끝나지 않은 지난 판을 확인하느라 첫 화면이 멈추지 않음', async () => {
+  const hang = new Promise(() => {});
+  let slow = false;
+  const app = browser({ store: (s) => ({ ...s, read: (...a) => (slow ? hang : s.read(...a)) }) });
+  await app.real.signUp('tester01', 'secret12', '셜록');
+  const uid = (await app.real.current()).uid;
+  const code = await app.backend.connect(uid).createRoom('셜록');
+  await app.real.saveGame(code, { state: 'playing', humans: 2, hardBot: false });
+  slow = true;
+  const accounts = app.real;
+  startApp(app.root, async () => {
+    const s = app.backend.connect(uid);
+    return { ...s, read: () => hang };
+  }, async () => accounts);
+  await until(() => app.box().includes('셜록'), 500);
+  assert.ok(!app.button('방 만들기').disabled);
+});

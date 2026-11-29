@@ -154,3 +154,18 @@ test('두 기기가 동시에 확정해도 오류 없이 하나', async () => {
   assert.equal((await games(me)).length, 1);
   assert.ok(earned.every((list) => list.includes('first-game')));
 });
+
+test('저장이 계속 거부돼도 한 판에 한 번만 알림', async () => {
+  const errors = [];
+  const account = {
+    current: async () => ({ uid: 'u' }),
+    games: async () => { throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' }); },
+    saveGame: async () => {},
+  };
+  const tracker = createTracker({ account, now: () => 1, onError: (e) => errors.push(e) });
+  const room = { meta: { status: 'playing' }, public: { order: ['u', 'v'], seats: [{ id: 'u' }, { id: 'v' }], turn: { phase: 'start' } } };
+  for (let i = 0; i < 5; i++) await tracker.see('AAAAAA', room, 'u');
+  assert.equal(errors.length, 1);
+  await tracker.see('BBBBBB', room, 'u');
+  assert.equal(errors.length, 2);
+});

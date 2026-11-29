@@ -95,20 +95,26 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
       signedIn = true;
       // 프로필을 읽기 전에도 게임은 기록할 수 있어야 한다.
       const recorder = (tracker ??= createTracker({ account: accounts, onError: recordError }));
-      let games = await accounts.games();
-      if (!stale() && Object.values(games).some((g) => g.state === 'playing')) {
-        const store = await online();
-        await recorder.settle(async (code) => ({
-          meta: await store.read(code, 'meta'), public: await store.read(code, 'public'),
-        }));
-        games = await accounts.games();
-      }
+      const games = await accounts.games();
       // 프로필만 못 읽었으면 기본값으로 보여주고 계속한다.
       const profile = await accounts.profile().catch((e) => { console.warn(e); return null; })
         ?? { id: current.id, nickname: current.id, avatar: 'd1', title: null };
       if (stale()) return;
-      me = { uid: current.uid, profile, games };
-      show({ state: 'in', profile, summary: summarize(games) });
+      const apply = (list) => {
+        me = { uid: current.uid, profile, games: list };
+        show({ state: 'in', profile, summary: summarize(list) });
+      };
+      apply(games);
+      // 끝을 못 본 판 확인은 화면을 막지 않고 뒤에서 한다.
+      if (Object.values(games).some((g) => g.state === 'playing')) {
+        online().then(async (store) => {
+          await recorder.settle(async (code) => ({
+            meta: await store.read(code, 'meta'), public: await store.read(code, 'public'),
+          }));
+          const settled = await accounts.games();
+          if (!stale()) apply(settled);
+        }).catch((e) => console.warn(e));
+      }
     } catch (error) {
       console.warn(error);
       if (!stale()) show({ state: 'error', signedIn, message: authMessage(error) });
