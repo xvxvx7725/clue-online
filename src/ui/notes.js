@@ -4,22 +4,17 @@ import { SUSPECTS, WEAPONS, ROOMS } from '../engine/cards.js';
 const CYCLE = ['', '✕', '?', '○'];
 const GROUPS = [['용의자', SUSPECTS], ['도구', WEAPONS], ['장소', ROOMS]];
 
-export function renderNotes(view, marks, nameOf, onChange) {
+// 추리 노트는 자동으로 채우지 않는다. 내 카드와 본 카드도 직접 지워 나간다.
+export function renderNotes(marks, onChange) {
   const row = (card) => {
-    const seen = view.seen.find((x) => x.card === card);
-    const auto = view.hand.includes(card) ? '내 카드'
-      : view.publicCards.includes(card) ? '공개'
-        : seen ? `${nameOf(seen.from)}` : null;
     const mark = marks[card] ?? '';
     const next = CYCLE[(CYCLE.indexOf(mark) + 1) % CYCLE.length];
-    return h('li', { class: auto ? 'known' : '' },
+    return h('li', { class: mark === '✕' && 'struck' },
       h('span', { class: 'card-name' }, card),
-      auto
-        ? h('span', { class: 'auto' }, auto)
-        : h('button', {
-          class: 'mark', 'aria-label': `${card} 표시: ${mark || '없음'}. 눌러서 바꾸기`,
-          onclick: () => onChange({ ...marks, [card]: next }),
-        }, mark));
+      h('button', {
+        class: 'mark', 'aria-label': `${card} 표시: ${mark || '없음'}. 눌러서 바꾸기`,
+        onclick: () => onChange({ ...marks, [card]: next }),
+      }, mark));
   };
   return h('section', { class: 'panel notes' },
     h('h2', null, '추리 노트'),

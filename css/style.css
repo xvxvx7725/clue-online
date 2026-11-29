@@ -102,8 +102,7 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 
 .notes { overflow-y: auto; min-height: 0; }
 .notes li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #c3cfc8; min-height: 23px; }
-.notes li.known .card-name { text-decoration: line-through; color: var(--muted); }
-.auto { font-size: 11.5px; color: var(--muted); max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notes li.struck .card-name { text-decoration: line-through; color: var(--muted); }
 .mark { width: 34px; height: 20px; padding: 0; line-height: 1; border-color: #8a9b93; font-weight: 700; }
 
 .title-screen { min-height: 100vh; display: flow-root; background: var(--felt-deep) center / cover no-repeat; }

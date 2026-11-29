@@ -103,7 +103,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
           view.publicCards.length > 0 && [h('h2', null, '모두에게 공개된 카드'),
             h('ul', { class: 'cards open' }, view.publicCards.map((c) => cardTile(c)))]),
         h('section', { class: 'panel log-panel' }, h('h2', null, '기록'), log)),
-      renderNotes(view, marks, nameOf, saveNotes),
+      renderNotes(marks, saveNotes),
       resultDialog(view, nameOf)));
     log.scrollTop = atBottom ? log.scrollHeight : scroll;
   }
