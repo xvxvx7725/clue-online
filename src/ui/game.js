@@ -1,0 +1,217 @@
+import { h } from './dom.js';
+import { renderBoard } from './board-view.js';
+import { renderNotes } from './notes.js';
+import { SUSPECTS, WEAPONS, ROOMS, COLORS, CENTER, PASSAGES } from '../engine/cards.js';
+import { viewFromRoom } from '../store/codec.js';
+
+const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+export function createGameScreen(root, { store, code, local, guard, onLeave }) {
+  let room = null;
+  let signature = '';
+  let ui = { version: 0, pick: {}, confirm: null, sent: false };
+  let marks = null;
+
+  const redraw = () => {
+    signature = '';
+    update(room);
+  };
+
+  const send = guard(async (action) => {
+    if (ui.sent) return;
+    ui.sent = true;
+    redraw();
+    try {
+      await store.sendAction(code, { v: room.public.version, ...action });
+    } catch (error) {
+      ui.sent = false;
+      redraw();
+      throw error;
+    }
+  });
+
+  const saveNotes = guard(async (next) => {
+    marks = next;
+    redraw();
+    const filled = Object.fromEntries(Object.entries(next).filter(([, v]) => v));
+    await store.update(code, { [`notes/${store.uid}`]: Object.keys(filled).length ? filled : null });
+  });
+
+  function update(next) {
+    room = next;
+    if (!room?.public) return;
+    const mine = room.public.order && Object.values(room.public.order).includes(store.uid);
+    if (!mine) {
+      root.replaceChildren(h('section', { class: 'sheet' },
+        h('p', null, '이번 판에는 자리가 없습니다.'),
+        h('button', { onclick: onLeave }, '첫 화면으로')));
+      return;
+    }
+    // 내 자료가 아직 안 왔으면 기다린다.
+    if (!room.hands?.[store.uid]) return;
+    marks ??= room.notes?.[store.uid] ?? {};
+    const sig = JSON.stringify([room.public.version, room.hands[store.uid], room.private?.[store.uid], room.presence, room.meta, marks, ui.pick, ui.confirm, ui.sent]);
+    if (sig === signature) return;
+    if (room.public.version !== ui.version) {
+      ui = { version: room.public.version, pick: {}, confirm: null, sent: false };
+    }
+    signature = sig;
+    draw(viewFromRoom(room, store.uid));
+  }
+
+  function draw(view) {
+    const seatOf = (id) => view.seats.find((p) => p.id === id);
+    const nameOf = (id) => (id === view.me ? '나' : seatOf(id)?.name ?? '?');
+    const { turn, legal } = view;
+    const away = (id) => !seatOf(id).isBot && room.presence?.[id]?.online === false;
+
+    const choose = (action) => {
+      if (action === CENTER) {
+        ui.confirm = 'center';
+        redraw();
+      } else send({ type: 'move', to: action });
+    };
+
+    const log = h('ol', { class: 'log' }, describeLog(view, nameOf).map((line) => h('li', null, line)));
+    const previous = root.querySelector('.log');
+    const atBottom = !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 8;
+    const scroll = previous?.scrollTop ?? 0;
+
+    root.replaceChildren(h('div', { class: 'game' },
+      h('header', null,
+        h('span', { class: 'brand' }, '클루'),
+        h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
+          class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
+        },
+        h('span', { class: 'dot', style: `background:${COLORS[seatOf(id).suspect]}` }),
+        `${nameOf(id)} (${seatOf(id).suspect}, ${view.handCounts[id]}장)`,
+        view.eliminated[id] && ' 탈락', away(id) && ' 끊김'))),
+        h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
+        h('button', { class: 'quiet', onclick: onLeave }, '나가기')),
+      renderBoard(view, legal.types.includes('move') && !ui.sent && !ui.confirm ? legal.dest : null, choose),
+      h('div', { class: 'side' },
+        h('section', { class: 'panel actions', 'aria-live': 'polite' }, actions(view, nameOf)),
+        h('section', { class: 'panel' },
+          h('h2', null, '내 카드'),
+          h('ul', { class: 'cards' }, view.hand.map((c) => h('li', null, c))),
+          view.publicCards.length > 0 && [h('h2', null, '모두에게 공개된 카드'),
+            h('ul', { class: 'cards open' }, view.publicCards.map((c) => h('li', null, c)))]),
+        h('section', { class: 'panel log-panel' }, h('h2', null, '기록'), log)),
+      renderNotes(view, marks, nameOf, saveNotes)));
+    log.scrollTop = atBottom ? log.scrollHeight : scroll;
+  }
+
+  function chips(key, options, label) {
+    return h('fieldset', null, h('legend', null, label),
+      options.map((option) => h('button', {
+        type: 'button', class: 'chip', 'aria-pressed': String(ui.pick[key] === option),
+        onclick: () => {
+          ui.pick = { ...ui.pick, [key]: option };
+          ui.confirm = null;
+          redraw();
+        },
+      }, option)));
+  }
+
+  function actions(view, nameOf) {
+    const { turn, suggestion, legal, winner } = view;
+    const said = suggestion && h('p', { class: 'claim' },
+      `${nameOf(suggestion.by)}의 추리: ${suggestion.suspect}, ${suggestion.weapon}, ${suggestion.room}`);
+    const dice = turn.dice && h('p', { class: 'dice' },
+      turn.dice.map((d) => h('span', null, DICE[d - 1])), ` ${turn.dice[0] + turn.dice[1]}`);
+
+    if (turn.phase === 'over') {
+      const { solution, hands } = view.reveal;
+      return [
+        h('h2', null, winner ? (winner === view.me ? '정답입니다. 이겼습니다!' : `${nameOf(winner)} 승리`) : '아무도 맞히지 못했습니다'),
+        h('p', { class: 'claim' }, `정답: ${solution.suspect}, ${solution.weapon}, ${solution.room}`),
+        h('ul', { class: 'reveal' }, view.order.map((id) => h('li', null, `${nameOf(id)}: ${hands[id].join(', ')}`))),
+        h('button', { class: 'primary', onclick: onLeave }, '새 게임'),
+      ];
+    }
+    const out = view.eliminated[view.me] && h('p', { class: 'hint' },
+      `탈락했습니다. 카드는 계속 보여줘야 합니다.`);
+    if (ui.sent) return [h('p', null, '반영하는 중…'), said];
+
+    if (legal.types.includes('show')) {
+      return [h('h2', null, '보여줄 카드를 고르세요'), said,
+        h('p', { class: 'hint' }, `${nameOf(suggestion.by)}에게만 보입니다.`),
+        legal.matches.map((card) => h('button', { class: 'primary', onclick: () => send({ type: 'show', card }) }, `${card} 보여주기`))];
+    }
+    if (turn.seat !== view.me) {
+      const waiting = turn.phase === 'disprove'
+        ? `${nameOf(suggestion.asking)}의 카드 확인을 기다리는 중`
+        : `${nameOf(turn.seat)}의 차례`;
+      return [h('h2', null, waiting), dice, said, out];
+    }
+    if (ui.confirm === 'center') {
+      return [h('h2', null, '중앙에 들어갈까요?'),
+        h('p', null, '들어가면 바로 정답을 선언해야 합니다. 틀리면 탈락합니다.'),
+        h('button', { class: 'danger', onclick: () => send({ type: 'move', to: CENTER }) }, '들어가기'),
+        h('button', { onclick: () => { ui.confirm = null; redraw(); } }, '돌아가기')];
+    }
+    if (turn.phase === 'start') {
+      const here = view.tokens[view.seats.find((p) => p.id === view.me).suspect].room;
+      const labels = {
+        roll: '주사위 굴리기',
+        passage: `비밀 통로로 ${PASSAGES[here]} 가기`,
+        suggestHere: `${here}에서 바로 추리`,
+        pass: '머무르고 차례 넘기기',
+      };
+      return [h('h2', null, '내 차례'),
+        legal.types.map((type) => h('button', { class: type === 'roll' ? 'primary' : '', onclick: () => send({ type }) }, labels[type]))];
+    }
+    if (turn.phase === 'move') return [h('h2', null, '이동할 곳을 누르세요'), dice, h('p', { class: 'hint' }, '게임판에 표시된 칸이나 방으로 갈 수 있습니다.')];
+    if (turn.phase === 'suggest') {
+      const here = view.tokens[view.seats.find((p) => p.id === view.me).suspect].room;
+      const ready = ui.pick.suspect && ui.pick.weapon;
+      return [h('h2', null, `${here}에서 추리`),
+        chips('suspect', SUSPECTS, '누가'), chips('weapon', WEAPONS, '무엇으로'),
+        h('button', {
+          class: 'primary', disabled: !ready,
+          onclick: () => send({ type: 'suggest', suspect: ui.pick.suspect, weapon: ui.pick.weapon }),
+        }, '추리하기')];
+    }
+    if (turn.phase === 'disprove') return [h('h2', null, `${nameOf(suggestion.asking)}의 카드 확인을 기다리는 중`), said];
+    if (turn.phase === 'result') {
+      const shown = suggestion.shownBy && view.seen.at(-1);
+      return [h('h2', null, shown ? `${nameOf(shown.from)}가 보여준 카드` : '아무도 보여주지 못했습니다'),
+        shown && h('p', { class: 'shown' }, shown.card), said,
+        h('button', { class: 'primary', onclick: () => send({ type: 'ack' }) }, '확인')];
+    }
+    // accuse
+    const ready = ui.pick.suspect && ui.pick.weapon && ui.pick.room;
+    return [h('h2', null, '정답 선언'),
+      chips('suspect', SUSPECTS, '누가'), chips('weapon', WEAPONS, '무엇으로'), chips('room', ROOMS, '어디서'),
+      ui.confirm === 'accuse'
+        ? [h('p', { class: 'claim' }, `${ui.pick.suspect}, ${ui.pick.weapon}, ${ui.pick.room}. 되돌릴 수 없습니다.`),
+          h('button', {
+            class: 'danger',
+            onclick: () => send({ type: 'accuse', suspect: ui.pick.suspect, weapon: ui.pick.weapon, room: ui.pick.room }),
+          }, '이대로 선언')]
+        : h('button', { class: 'danger', disabled: !ready, onclick: () => { ui.confirm = 'accuse'; redraw(); } }, '선언하기')];
+  }
+
+  return { update };
+}
+
+function describeLog(view, nameOf) {
+  let received = 0; // 내가 받은 카드는 기록 순서와 seen 순서가 같다.
+  return view.log.map((e) => {
+    const who = e.seat ? nameOf(e.seat) : '';
+    switch (e.t) {
+      case 'roll': return `${who}: 주사위 ${e.dice[0]} + ${e.dice[1]}`;
+      case 'move': return `${who}: ${e.to.includes(',') ? '복도' : e.to}(으)로 이동`;
+      case 'suggest': return `${who}의 추리: ${e.suspect}, ${e.weapon}, ${e.room}`;
+      case 'none': return `${who}: 없음`;
+      case 'showed': {
+        const card = e.to === view.me ? view.seen[received++]?.card : null;
+        return `${who} → ${nameOf(e.to)}: 카드 한 장 보여줌${card ? ` (${card})` : ''}`;
+      }
+      case 'unrefuted': return '아무도 보여주지 못함';
+      case 'accuse': return `${who}의 선언: ${e.suspect}, ${e.weapon}, ${e.room} — ${e.correct ? '정답' : '오답, 탈락'}`;
+      case 'skip': return `${who}: 연결이 끊겨 차례를 넘김`;
+      default: return e.winner ? `${nameOf(e.winner)} 승리` : '승자 없이 종료';
+    }
+  });
+}
