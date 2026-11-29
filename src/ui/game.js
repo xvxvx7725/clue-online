@@ -1,7 +1,8 @@
 import { h } from './dom.js';
 import { renderBoard } from './board-view.js';
 import { renderNotes } from './notes.js';
-import { SUSPECTS, WEAPONS, ROOMS, COLORS, CENTER, PASSAGES } from '../engine/cards.js';
+import { cardTile, avatar } from './cards.js';
+import { SUSPECTS, WEAPONS, ROOMS, CENTER, PASSAGES } from '../engine/cards.js';
 import { viewFromRoom } from '../store/codec.js';
 
 const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
@@ -83,7 +84,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
           class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
         },
-        h('span', { class: 'dot', style: `background:${COLORS[seatOf(id).suspect]}` }),
+        avatar(seatOf(id).suspect),
         `${nameOf(id)} (${seatOf(id).suspect}, ${view.handCounts[id]}장)`,
         view.eliminated[id] && ' 탈락', away(id) && ' 끊김'))),
         h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
@@ -93,9 +94,9 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('section', { class: 'panel actions', 'aria-live': 'polite' }, actions(view, nameOf)),
         h('section', { class: 'panel' },
           h('h2', null, '내 카드'),
-          h('ul', { class: 'cards' }, view.hand.map((c) => h('li', null, c))),
+          h('ul', { class: 'cards' }, view.hand.map((c) => cardTile(c))),
           view.publicCards.length > 0 && [h('h2', null, '모두에게 공개된 카드'),
-            h('ul', { class: 'cards open' }, view.publicCards.map((c) => h('li', null, c)))]),
+            h('ul', { class: 'cards open' }, view.publicCards.map((c) => cardTile(c)))]),
         h('section', { class: 'panel log-panel' }, h('h2', null, '기록'), log)),
       renderNotes(view, marks, nameOf, saveNotes)));
     log.scrollTop = atBottom ? log.scrollHeight : scroll;
@@ -125,6 +126,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
       return [
         h('h2', null, winner ? (winner === view.me ? '정답입니다. 이겼습니다!' : `${nameOf(winner)} 승리`) : '아무도 맞히지 못했습니다'),
         h('p', { class: 'claim' }, `정답: ${solution.suspect}, ${solution.weapon}, ${solution.room}`),
+        h('ul', { class: 'cards solution' }, [solution.suspect, solution.weapon, solution.room].map((c) => cardTile(c))),
         h('ul', { class: 'reveal' }, view.order.map((id) => h('li', null, `${nameOf(id)}: ${hands[id].join(', ')}`))),
         h('button', { class: 'primary', onclick: onLeave }, '새 게임'),
       ];
@@ -183,7 +185,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
       const title = !suggestion.shownBy ? '아무도 보여주지 못했습니다'
         : shown ? `${nameOf(shown.from)}가 보여준 카드` : '카드를 받는 중…';
       return [h('h2', null, title),
-        shown && h('p', { class: 'shown' }, shown.card), said,
+        shown && cardTile(shown.card, 'div'), said,
         h('button', { class: 'primary', onclick: () => send({ type: 'ack' }) }, '확인')];
     }
     // accuse

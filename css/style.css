@@ -41,7 +41,8 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .seats li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #b9c6bf; }
 .seats strong { overflow-wrap: anywhere; }
 .seats .tags { flex: 1; color: var(--muted); font-size: 12px; }
-.dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--ink); flex: none; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+.players .avatar { width: 24px; height: 24px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 6px; z-index: 5; max-width: calc(100% - 32px); }
 
 .game { --head: 48px; height: 100vh; min-height: 640px; display: grid; gap: 10px; padding: 0 10px 10px;
@@ -57,23 +58,22 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .board { height: calc(100vh - var(--head) - 10px); min-height: 582px; aspect-ratio: 1; max-width: calc(100vw - 500px); align-self: start; background: var(--felt-deep); border-radius: 4px; }
 .tile { fill: #d9d2bd; stroke: #8f8a78; stroke-width: .03; }
 .tile.alt { fill: #c6bfa8; }
-.room { fill: var(--room); stroke: var(--ink); stroke-width: .12; }
-.room.center { fill: #7d2a28; }
-.room.center + .room-name { fill: #fff; }
-.room-name { font: 700 .82px var(--title); text-anchor: middle; fill: var(--ink); }
-.passage { font-size: .46px; text-anchor: middle; fill: var(--muted); }
-.weapon { font-size: .48px; font-weight: 700; text-anchor: middle; fill: #3b2d14; }
+.room { fill: none; stroke: var(--ink); stroke-width: .12; }
+.plate { fill: #10241fcc; }
+.room-name { font: 700 .76px var(--title); text-anchor: middle; fill: #fff; }
+.passage { font-size: .44px; text-anchor: middle; fill: #f0d99a; }
+.weapon { pointer-events: none; }
+.weapon circle { fill: #fff; stroke: var(--ink); stroke-width: .07; }
+.weapon-name { font-size: .4px; font-weight: 700; text-anchor: middle; fill: #fff; }
 .door { fill: var(--brass); }
 .go { fill: #2f8fff55; stroke: #0b5fc0; stroke-width: .1; cursor: pointer; }
 .go:hover, .go:focus-visible { fill: #2f8fffaa; outline: none; }
 .room-go { fill: #2f8fff22; stroke-width: .22; stroke-dasharray: .5 .25; }
 .room-go:hover, .room-go:focus-visible { fill: #2f8fff55; }
 .token { pointer-events: none; }
-.token circle { stroke: #000; stroke-width: .09; }
-.token.mine circle { stroke: #fff; stroke-width: .16; }
-.token.spare { opacity: .65; }
-.token text { font-size: .5px; font-weight: 700; text-anchor: middle; fill: #fff; }
-.token text.dark { fill: #000; }
+.token .ring { fill: none; stroke-width: .15; }
+.token .me { fill: none; stroke: #fff; stroke-width: .11; filter: drop-shadow(0 0 .12px #000); }
+.token.spare { opacity: .7; }
 
 .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .panel { background: var(--paper); border-radius: 4px; padding: 10px 12px; }
@@ -86,10 +86,15 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .claim { font-weight: 700; }
 .dice span { font-size: 34px; line-height: 1; }
 .dice { font-size: 18px; font-weight: 700; }
-.shown { font: 700 30px var(--title); background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 12px; text-align: center; }
-.cards { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
-.cards li { background: #fff; border: 1px solid var(--ink); border-radius: 4px; padding: 5px 9px; font-weight: 700; }
-.cards.open li { background: transparent; border-style: dashed; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; margin: 6px 0; }
+.card { display: flex; flex-direction: column; max-width: 76px; background: #fff; border: 1px solid var(--ink); border-radius: 5px; overflow: hidden; text-align: center; font-weight: 700; font-size: 12px; }
+.card .art { display: block; width: 100%; aspect-ratio: 3 / 4; }
+.card.kind-suspect .art { background: var(--room); }
+.card.kind-room .art { background: var(--felt-deep); }
+.card span { padding: 2px 0; border-top: 1px solid var(--ink); white-space: nowrap; }
+.cards.open .card { border-style: dashed; }
+.actions > .card { width: 132px; max-width: 132px; align-self: center; font-size: 16px; }
+.cards.solution { grid-template-columns: repeat(3, 76px); justify-content: center; }
 .log-panel { flex: 1; min-height: 90px; display: flex; flex-direction: column; gap: 4px; }
 .log { overflow-y: auto; flex: 1; min-height: 0; font-size: 12.5px; }
 .log li { padding: 2px 0; border-bottom: 1px solid #c3cfc8; }

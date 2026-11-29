@@ -1,6 +1,8 @@
 import { s } from './dom.js';
 import { COLORS, PASSAGES, CENTER } from '../engine/cards.js';
 import { WIDTH, HEIGHT, ROOM_RECTS, DOORS, isCorridor } from '../engine/board.js';
+import { artOf, faceOf } from './art.js';
+import { picture } from './cards.js';
 
 const clickable = (props, label, onClick) => ({
   ...props, role: 'button', tabindex: 0, 'aria-label': label,
@@ -21,11 +23,19 @@ export function renderBoard(view, dest, onPick) {
       if (isCorridor(x, y)) nodes.push(s('rect', { x, y, width: 1, height: 1, class: (x + y) % 2 ? 'tile alt' : 'tile' }));
     }
   }
+  // 이름표: 그림 위에서도 읽히도록 어두운 바탕을 깐다.
+  const plate = (cx, y, text, size, className) => {
+    const w = text.length * size * 0.92 + size * 0.7;
+    return [
+      s('rect', { x: cx - w / 2, y: y - size * 0.98, width: w, height: size * 1.32, rx: size * 0.25, class: 'plate' }),
+      s('text', { x: cx, y, class: className }, text),
+    ];
+  };
   for (const [room, , x, y, w, hgt] of ROOM_RECTS) {
-    const center = room === CENTER;
-    nodes.push(s('rect', { x: x + 0.06, y: y + 0.06, width: w - 0.12, height: hgt - 0.12, class: center ? 'room center' : 'room' }));
-    nodes.push(s('text', { x: x + w / 2, y: y + 1.15, class: 'room-name' }, center ? '사건 봉투' : room));
-    if (PASSAGES[room]) nodes.push(s('text', { x: x + w / 2, y: y + 1.85, class: 'passage' }, `통로 → ${PASSAGES[room]}`));
+    nodes.push(picture(artOf(room), { x, y, width: w, height: hgt }, 'none'));
+    nodes.push(s('rect', { x: x + 0.06, y: y + 0.06, width: w - 0.12, height: hgt - 0.12, class: 'room' }));
+    nodes.push(...plate(x + w / 2, y + 1.05, room === CENTER ? '사건 봉투' : room, 0.76, 'room-name'));
+    if (PASSAGES[room]) nodes.push(...plate(x + w / 2, y + 1.8, `통로 → ${PASSAGES[room]}`, 0.44, 'passage'));
   }
   for (const d of DOORS) {
     // 문: 문 앞 칸과 방 사이의 변에 막대를 그린다.
@@ -52,36 +62,49 @@ export function renderBoard(view, dest, onPick) {
 
   for (const [room, , x, y, w, hgt] of ROOM_RECTS) {
     const weapons = Object.entries(view.weapons).filter(([, r]) => r === room).map(([name]) => name);
-    weapons.forEach((name, i) => nodes.push(s('text', {
-      x: x + (i % 2 ? w * 0.72 : w * 0.28), y: y + hgt - 0.3 - Math.floor(i / 2) * 0.55, class: 'weapon',
-    }, name)));
+    const gap = Math.min(1.35, (w - 1.1) / Math.max(weapons.length - 1, 1));
+    weapons.forEach((name, i) => {
+      const cx = x + w / 2 + (i - (weapons.length - 1) / 2) * gap;
+      const cy = y + hgt - 1.05;
+      nodes.push(s('g', { class: 'weapon' },
+        s('title', null, name),
+        s('circle', { cx, cy, r: 0.56 }),
+        picture(artOf(name), { x: cx - 0.43, y: cy - 0.43, width: 0.86, height: 0.86 }, 'xMidYMid meet'),
+        // 많이 모이면 이름이 겹치므로 위아래로 번갈아 적는다.
+        plate(cx, y + hgt - (gap < 1.2 && i % 2 ? 1.75 : 0.18), name, 0.4, 'weapon-name')));
+    });
   }
 
-  // 방 안의 말은 한 줄에 놓고, 많으면 조금씩 겹쳐서 도구 이름을 가리지 않게 한다.
+  // 방 안의 말은 한 줄에 놓고, 많으면 조금씩 겹쳐서 놓는다.
   const inRoom = {};
   const crowd = {};
   for (const pos of Object.values(view.tokens)) if (pos.room) crowd[pos.room] = (crowd[pos.room] ?? 0) + 1;
-  for (const [suspect, pos] of Object.entries(view.tokens)) {
+  Object.entries(view.tokens).forEach(([suspect, pos], index) => {
     let cx;
     let cy;
     if (pos.room) {
       const [, , x, y, w] = ROOM_RECTS.find(([r]) => r === pos.room);
       const i = (inRoom[pos.room] = (inRoom[pos.room] ?? -1) + 1);
       const n = crowd[pos.room];
-      const gap = Math.min(1.05, (w - 1.1) / Math.max(n - 1, 1));
+      const gap = Math.min(1.15, (w - 1.2) / Math.max(n - 1, 1));
       cx = x + w / 2 + (i - (n - 1) / 2) * gap;
-      cy = y + 2.65;
+      cy = y + 2.75;
     } else {
       cx = pos.x + 0.5;
       cy = pos.y + 0.5;
     }
     const seat = view.seats.find((p) => p.suspect === suspect);
     const mine = seat?.id === view.me;
+    const r = mine ? 0.62 : 0.52;
+    const clip = `face-${index}`;
     nodes.push(s('g', { class: `token${seat ? '' : ' spare'}${mine ? ' mine' : ''}` },
       s('title', null, seat ? `${suspect} — ${seat.name}` : suspect),
-      s('circle', { cx, cy, r: mine ? 0.52 : 0.44, fill: COLORS[suspect] }),
-      s('text', { x: cx, y: cy + 0.18, class: suspect === '화이트' || suspect === '머스타드' ? 'dark' : '' }, suspect[0])));
-  }
+      s('clipPath', { id: clip }, s('circle', { cx, cy, r })),
+      s('g', { 'clip-path': `url(#${clip})` },
+        picture(faceOf(suspect), { x: cx - r, y: cy - r, width: r * 2, height: r * 2 })),
+      s('circle', { cx, cy, r, class: 'ring', style: `stroke:${COLORS[suspect]}` }),
+      mine && s('circle', { cx, cy, r: r + 0.12, class: 'me' })));
+  });
 
   return s('svg', { viewBox: `-0.2 -0.2 ${WIDTH + 0.4} ${HEIGHT + 0.4}`, class: 'board', 'aria-label': '게임판' }, nodes);
 }
