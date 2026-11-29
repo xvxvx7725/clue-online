@@ -145,7 +145,7 @@ const handlers = {
   passage(state, id) {
     const to = PASSAGES[posOf(state, id).room];
     state.tokens[colorOf(state, id)] = { room: to };
-    state.log.push({ t: 'move', seat: id, to });
+    state.log.push({ t: 'move', seat: id, to, via: 'passage' });
     state.turn.phase = 'suggest';
   },
   pass(state) { nextTurn(state); },

@@ -247,7 +247,7 @@ function describeLog(view, nameOf) {
     const who = e.seat ? nameOf(e.seat) : '';
     switch (e.t) {
       case 'roll': return `${who}: 주사위 ${e.dice[0]} + ${e.dice[1]}`;
-      case 'move': return `${who}: ${e.to.includes(',') ? '복도' : e.to}(으)로 이동`;
+      case 'move': return `${who}: ${e.via === 'passage' ? '비밀 통로로 ' : ''}${e.to.includes(',') ? '복도' : e.to}(으)로 이동`;
       case 'suggest': return `${who}의 추리: ${e.suspect}, ${e.weapon}, ${e.room}`;
       case 'none': return `${who}: 없음`;
       case 'showed': {

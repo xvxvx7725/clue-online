@@ -62,6 +62,7 @@ test('갈 곳 없음', () => {
 test('통로', () => {
   const s = ok(game({ at: { 보라: { room: '부엌' } } }), 'a', { type: 'passage' });
   assert.deepEqual(s.tokens['보라'], { room: '서재' });
+  assert.deepEqual(s.log.at(-1), { t: 'move', seat: 'a', to: '서재', via: 'passage' });
   assert.equal(s.turn.phase, 'suggest');
   no(game({ at: { 보라: { room: '식당' } } }), 'a', { type: 'passage' });
   no(game(), 'a', { type: 'passage' });
