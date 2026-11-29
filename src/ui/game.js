@@ -1,19 +1,22 @@
 import { h } from './dom.js';
 import { renderBoard } from './board-view.js';
 import { renderNotes } from './notes.js';
-import { cardTile, avatar } from './cards.js';
+import { cardTile } from './cards.js';
+import { seatAvatar } from './avatars.js';
+import { ACHIEVEMENTS } from '../account/records.js';
 import { SCREENS, resultOf } from './art.js';
 import { SUSPECTS, WEAPONS, ROOMS, CENTER, PASSAGES } from '../engine/cards.js';
 import { viewFromRoom } from '../store/codec.js';
 
 const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
-export function createGameScreen(root, { store, code, local, guard, onLeave }) {
+export function createGameScreen(root, { store, code, local, guard, onLeave, willLose = () => false, earned = () => [] }) {
   let room = null;
   let signature = '';
   let ui = { version: 0, pick: {}, confirm: null, sent: false };
   let marks = null;
   const closed = new Set(); // 닫은 결과창
+  let confirmLeave = false; // 나가면 패배인 판에서는 한 번 더 묻는다.
   let dialog = null; // 봇이 움직여 화면을 다시 그려도 같은 결과창을 계속 쓴다.
 
   const redraw = () => {
@@ -54,7 +57,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
     // 내 자료가 아직 안 왔으면 기다린다.
     if (!room.hands?.[store.uid]) return;
     marks ??= room.notes?.[store.uid] ?? {};
-    const sig = JSON.stringify([room.public.version, room.hands[store.uid], room.private?.[store.uid], room.presence, room.meta, marks, ui.pick, ui.confirm, ui.sent, [...closed]]);
+    const sig = JSON.stringify([room.public.version, room.hands[store.uid], room.private?.[store.uid], room.presence, room.meta, marks, ui.pick, ui.confirm, ui.sent, [...closed], earned(), confirmLeave]);
     if (sig === signature) return;
     if (room.public.version !== ui.version) {
       ui = { version: room.public.version, pick: {}, confirm: null, sent: false };
@@ -87,13 +90,23 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
           class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
         },
-        avatar(seatOf(id).color),
+        seatAvatar(seatOf(id)),
         `${nameOf(id)} (${seatOf(id).color}, `,
         h('img', { class: 'back', src: SCREENS.cardBack, alt: '카드' }),
         `${view.handCounts[id]}장)`,
-        view.eliminated[id] && ' 탈락', away(id) && ' 끊김'))),
+        view.eliminated[id] && ' 탈락', away(id) && ' 끊김',
+        seatOf(id).title && h('span', { class: 'title-badge' }, seatOf(id).title)))),
         h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
-        h('button', { class: 'quiet', onclick: onLeave }, '나가기')),
+        h('button', {
+          class: 'quiet',
+          onclick: () => {
+            if (!willLose() || confirmLeave) return onLeave();
+            confirmLeave = true;
+            // 두 번째 누름이 없으면 원래 단추로 돌아간다.
+            setTimeout(() => { confirmLeave = false; redraw(); }, 4000);
+            return redraw();
+          },
+        }, confirmLeave && willLose() ? '정말 나가기 (패배)' : '나가기')),
       renderBoard(view, legal.types.includes('move') && !ui.sent && !ui.confirm ? legal.dest : null, choose),
       h('div', { class: 'side' },
         h('section', { class: 'panel actions', 'aria-live': 'polite' }, actions(view, nameOf)),
@@ -112,7 +125,8 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
   function resultDialog(view, nameOf) {
     const result = resultOf(view);
     if (!result || closed.has(result.key)) return null;
-    if (dialog?.key !== result.key) dialog = { key: result.key, node: buildDialog(view, nameOf, result) };
+    const key = `${result.key}:${earned().join()}`;
+    if (dialog?.key !== key) dialog = { key, node: buildDialog(view, nameOf, result) };
     return dialog.node;
   }
 
@@ -130,6 +144,10 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('div', { class: 'answer' },
           h('img', { class: 'envelope', src: SCREENS.envelope, alt: '사건 봉투' }),
           h('ul', { class: 'cards solution' }, [solution.suspect, solution.weapon, solution.room].map((c) => cardTile(c)))),
+        earned().length > 0 && h('ul', { class: 'earned' }, earned().map((id) => {
+          const a = ACHIEVEMENTS.find((x) => x.id === id);
+          return h('li', null, `새 업적: ${a.name} (칭호 "${a.title}")`);
+        })),
         h('div', { class: 'buttons' },
           h('button', { onclick: () => { closed.add(result.key); redraw(); } }, '판 보기'),
           over && h('button', { class: 'primary', onclick: onLeave }, '새 게임'))));

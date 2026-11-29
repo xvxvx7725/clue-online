@@ -127,6 +127,34 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .rulebook h4 { font-size: 13px; margin: 8px 0 0; }
 .rulebook section > ul:not(.cards) { list-style: disc; padding-left: 18px; line-height: 1.7; }
 
+summary { cursor: pointer; font-weight: 700; }
+.login { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field[hidden] { display: none; }
+.title-screen .sheet { max-height: 96vh; overflow-y: auto; }
+.title-screen .sheet > * { flex: none; }
+.profile-card { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.profile-card > .row { grid-column: 1 / -1; }
+.title-badge { display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 8px; background: var(--brass); color: var(--ink); font-size: 11px; font-weight: 700; }
+.avatar.account { border-radius: 50%; background: #fff; border: 2px solid var(--ink); width: 40px; padding: 2px; }
+.players .avatar.account { width: 24px; }
+.avatar[data-color='보라'] { border-color: #7b4fa6; }
+.avatar[data-color='하양'] { border-color: #cfcabb; }
+.avatar[data-color='빨강'] { border-color: #c8342f; }
+.avatar[data-color='초록'] { border-color: #2f8f55; }
+.avatar[data-color='노랑'] { border-color: #d9a420; }
+.avatar[data-color='파랑'] { border-color: #2b6cc4; }
+.avatar.p7 { filter: sepia(1); }
+.avatar.p8 { filter: grayscale(1) brightness(.6); }
+.profile .picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.profile .pick { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
+.profile .pick[aria-pressed='true'] { background: var(--brass); }
+.profile > * { margin-bottom: 8px; }
+.achievement { padding: 3px 0; color: var(--muted); list-style: none; }
+.achievement.done { color: var(--ink); }
+.earned { font-weight: 700; }
+
 @media (max-width: 1000px) {
   .title-screen .sheet { margin: 4vh auto; width: min(380px, calc(100% - 32px)); }
   .game { height: auto; grid-template: auto auto auto auto / 1fr; }

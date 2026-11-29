@@ -18,7 +18,11 @@
       const { createFirebaseStore } = await import('./src/store/firebase.js');
       return createFirebaseStore(firebaseConfig);
     });
-    startApp(document.getElementById('app'), makeOnlineStore);
+    const makeAccounts = firebaseConfig && (async () => {
+      const { createFirebaseAccounts } = await import('./src/account/firebase.js');
+      return createFirebaseAccounts(firebaseConfig);
+    });
+    startApp(document.getElementById('app'), makeOnlineStore, makeAccounts);
   </script>
 </body>
 </html>

@@ -6,14 +6,22 @@ import {
 import { readablePaths } from './permissions.js';
 import { createRoomWith, joinRoomWith, leaveWith } from './common.js';
 
+let shared = null;
+// 게임 저장소와 계정이 같은 앱과 로그인을 쓴다.
+export function connectFirebase(config) {
+  if (!shared) {
+    const app = initializeApp(config);
+    shared = { auth: getAuth(app), db: getDatabase(app) };
+  }
+  return shared;
+}
+
 export async function createFirebaseStore(config) {
-  const app = initializeApp(config);
-  const auth = getAuth(app);
-  // 저장된 익명 계정이 있으면 이어 쓴다. 새로고침해도 같은 자리가 된다.
+  const { auth, db } = connectFirebase(config);
+  // 로그인한 계정이나 저장된 익명 계정이 있으면 이어 쓴다. 새로고침해도 같은 자리가 된다.
   await auth.authStateReady();
   const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
   const uid = user.uid;
-  const db = getDatabase(app);
   let offset = 0;
   onValue(ref(db, '.info/serverTimeOffset'), (snap) => { offset = snap.val() ?? 0; });
   const at = (code, path) => ref(db, path ? `rooms/${code}/${path}` : `rooms/${code}`);

@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { PIECES } from '../engine/cards.js';
-import { avatar } from './cards.js';
+import { seatAvatar } from './avatars.js';
 import { canStart, freeColor, nextBotId } from '../host/rules.js';
 import { startGame } from '../host/host.js';
 
@@ -15,8 +15,9 @@ export function renderLobby(root, { room, store, code, local, guard, notify, onL
     const editable = mine || (host && seat.isBot);
     const away = room.presence?.[id]?.online === false;
     return h('li', null,
-      PIECES.includes(seat.color) && avatar(seat.color),
+      PIECES.includes(seat.color) && seatAvatar(seat),
       h('strong', null, seat.name),
+      seat.title && h('span', { class: 'title-badge' }, seat.title),
       h('span', { class: 'tags' }, [mine && '나', id === room.meta.hostUid && '방장', away && '연결 끊김'].filter(Boolean).join(', ')),
       h('select', {
         'aria-label': `${seat.name} 말 색`, disabled: !editable, value: seat.color ?? '',
