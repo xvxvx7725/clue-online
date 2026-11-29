@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ALL_CARDS, SUSPECTS, CENTER } from '../src/engine/cards.js';
-import { artOf, tokenOf, SCREENS, resultOf } from '../src/ui/art.js';
+import { artOf, faceOf, tokenOf, SCREENS, resultOf } from '../src/ui/art.js';
 
 const inside = ({ crop, width, height }) => crop.x >= 0 && crop.y >= 0
   && crop.x + crop.w <= width + 0.01 && crop.y + crop.h <= height + 0.01;
@@ -23,6 +23,15 @@ test('방 그림은 게임 칸 배치와 같은 위치를 자름', () => {
   const cell = 2000 / 22;
   assert.deepEqual(artOf('차고').crop, { x: 0, y: 17 * cell, w: 4 * cell, h: 5 * cell });
   assert.deepEqual(artOf('식당').crop, { x: 7 * cell, y: 0, w: 8 * cell, h: 5 * cell });
+});
+
+test('말에 쓸 얼굴은 정사각형', () => {
+  for (const suspect of SUSPECTS) {
+    const face = faceOf(suspect);
+    assert.equal(face.crop.w, face.crop.h, suspect);
+    assert.ok(inside(face), suspect);
+    assert.equal(face.src, artOf(suspect).src);
+  }
 });
 
 test('말 6개와 화면 그림', () => {

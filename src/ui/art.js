@@ -10,6 +10,9 @@ const file = (name, width, height, crop = { x: 0, y: 0, w: width, h: height }) =
 
 const SUSPECT_FILES = ['plum', 'white', 'scarlet', 'green', 'mustard', 'peacock'];
 const WEAPON_FILES = ['rope', 'dagger', 'wrench', 'revolver', 'candlestick', 'pipe'];
+// 초상에서 얼굴이 있는 정사각형 [x, y, 한 변]
+const FACES = [[400, 190, 700], [435, 200, 600], [435, 200, 670], [435, 250, 640], [450, 250, 640], [370, 230, 760]];
+
 const ART = {};
 SUSPECTS.forEach((card, i) => { ART[card] = file(`suspect_${SUSPECT_FILES[i]}`, 1493, 2000); });
 // 도구 그림은 둘레의 흰 여백을 조금 잘라 크게 보이게 한다.
@@ -22,6 +25,11 @@ for (const [room, , x, y, w, h] of ROOM_RECTS) {
 }
 
 export const artOf = (card) => ART[card];
+
+export function faceOf(suspect) {
+  const [x, y, size] = FACES[SUSPECTS.indexOf(suspect)];
+  return { ...ART[suspect], crop: { x, y, w: size, h: size } };
+}
 
 export const tokenOf = (suspect) => `./assets/token_${SUSPECT_FILES[SUSPECTS.indexOf(suspect)]}.png`;
 
