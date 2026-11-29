@@ -41,8 +41,8 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .seats li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #b9c6bf; }
 .seats strong { overflow-wrap: anywhere; }
 .seats .tags { flex: 1; color: var(--muted); font-size: 12px; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
-.players .avatar { width: 24px; height: 24px; }
+.avatar { width: 28px; height: 40px; object-fit: contain; flex: none; }
+.players .avatar { width: 17px; height: 24px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 6px; z-index: 5; max-width: calc(100% - 32px); }
 
 .game { --head: 48px; height: 100vh; min-height: 640px; display: grid; gap: 10px; padding: 0 10px 10px;
