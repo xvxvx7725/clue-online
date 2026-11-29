@@ -27,8 +27,20 @@ export function createTracker({ account, now = Date.now, onError = console.warn 
     if (games[code]?.state === 'done') return [];
     const record = recordFrom(room.public, uid, { left, now: now() });
     const before = summarize(games).unlocked;
-    await account.saveGame(code, record);
-    return summarize({ ...games, [code]: record }).unlocked.filter((id) => !before.includes(id));
+    const saved = await saveOnce(code, record);
+    return summarize({ ...games, [code]: saved }).unlocked.filter((id) => !before.includes(id));
+  }
+
+  // 다른 기기가 먼저 확정해 거절된 것은 성공으로 보고, 저장된 기록을 돌려준다.
+  async function saveOnce(code, record) {
+    try {
+      await account.saveGame(code, record);
+      return record;
+    } catch (error) {
+      const stored = (await account.games().catch(() => ({})))[code];
+      if (stored && (stored.state === 'done' || record.state === 'playing')) return stored;
+      throw error;
+    }
   }
 
   const isOver = (room) => room.public.turn?.phase === 'over';
@@ -43,7 +55,7 @@ export function createTracker({ account, now = Date.now, onError = console.warn 
       const games = await account.games();
       if (!games[code]) {
         const seats = list(room.public.seats);
-        await account.saveGame(code, {
+        await saveOnce(code, {
           state: 'playing',
           humans: seats.filter((s) => !s.isBot).length,
           hardBot: seats.some((s) => s.isBot && s.level === 'hard'),

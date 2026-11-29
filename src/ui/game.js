@@ -17,6 +17,8 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
   let marks = null;
   const closed = new Set(); // 닫은 결과창
   let confirmLeave = false; // 나가면 패배인 판에서는 한 번 더 묻는다.
+  let confirmTimer = null;
+  let disposed = false; // 방을 떠난 뒤에는 다시 그리지 않는다.
   let dialog = null; // 봇이 움직여 화면을 다시 그려도 같은 결과창을 계속 쓴다.
 
   const redraw = () => {
@@ -45,6 +47,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
   });
 
   function update(next) {
+    if (disposed) return;
     room = next;
     if (!room?.public) return;
     const mine = room.public.order && Object.values(room.public.order).includes(store.uid);
@@ -103,7 +106,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
             if (!willLose() || confirmLeave) return onLeave();
             confirmLeave = true;
             // 두 번째 누름이 없으면 원래 단추로 돌아간다.
-            setTimeout(() => { confirmLeave = false; redraw(); }, 4000);
+            confirmTimer = setTimeout(() => { confirmLeave = false; redraw(); }, 4000);
             return redraw();
           },
         }, confirmLeave && willLose() ? '정말 나가기 (패배)' : '나가기')),
@@ -256,7 +259,12 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
         : h('button', { class: 'danger', disabled: !ready, onclick: () => { ui.confirm = 'accuse'; redraw(); } }, '선언하기')];
   }
 
-  return { update };
+  function dispose() {
+    disposed = true;
+    clearTimeout(confirmTimer);
+  }
+
+  return { update, dispose };
 }
 
 function describeLog(view, nameOf) {

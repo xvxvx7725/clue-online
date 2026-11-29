@@ -18,7 +18,11 @@ const remember = {
 
 export function startApp(root, makeOnlineStore, makeAccounts) {
   const connection = makeOnlineStore && createConnection(makeOnlineStore);
-  const online = () => connection.get();
+  const online = async () => {
+    const store = await connection.get();
+    storeUid = store.uid;
+    return store;
+  };
   const accountLink = makeAccounts && createConnection(makeAccounts);
   let session = null;
   let home = null;
@@ -48,48 +52,105 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
     notify(authMessage(error));
   };
 
-  const accountView = () => (me
-    ? { state: 'in', profile: me.profile, summary: summarize(me.games) }
-    : { state: accountLink ? 'guest' : 'off' });
+  // 화면에 보여줄 계정 상태. 처음 확인이 끝나기 전에는 loading이다.
+  let view = { state: accountLink ? 'loading' : 'off' };
+  let round = 0; // 늦게 끝난 이전 확인은 버린다.
+  let storeUid = null; // 지금 온라인 저장소가 쓰는 uid
+  let accountUid = null; // 로그인해 있다고 알고 있는 계정
+  let changing = false;
+  let watching = false;
+
+  function show(next) {
+    view = next;
+    home?.setAccount(view);
+  }
 
   // 로그인 상태를 다시 읽고, 끝을 못 본 판을 확정한 뒤 첫 화면에 반영한다.
   async function refreshAccount() {
     if (!accountLink) return;
+    const mine = ++round;
+    const stale = () => mine !== round;
+    let signedIn = false;
+    // 너무 오래 걸리면 손님으로라도 할 수 있게 단추를 풀어 준다.
+    const slow = setTimeout(() => {
+      if (!stale() && view.state === 'loading') {
+        show({ state: 'error', signedIn, message: '계정 확인이 늦어지고 있습니다. 인터넷 연결을 확인해 주세요.' });
+      }
+    }, 8000);
     try {
       const accounts = await accountLink.get();
+      if (!watching) {
+        watching = true;
+        accounts.onChange(onLoginChanged);
+      }
       const current = await accounts.current();
+      if (stale()) return;
+      accountUid = current?.uid ?? null;
       if (!current) {
         me = null;
         tracker = null;
-      } else {
-        tracker ??= createTracker({ account: accounts, onError: recordError });
-        let games = await accounts.games();
-        if (Object.values(games).some((g) => g.state === 'playing')) {
-          const store = await online();
-          await tracker.settle(async (code) => ({
-            meta: await store.read(code, 'meta'), public: await store.read(code, 'public'),
-          }));
-          games = await accounts.games();
-        }
-        const profile = await accounts.profile()
-          ?? { id: current.id, nickname: current.id, avatar: 'd1', title: null };
-        me = { uid: current.uid, profile, games };
+        show({ state: 'guest' });
+        return;
       }
-      home?.setAccount(accountView());
+      signedIn = true;
+      // 프로필을 읽기 전에도 게임은 기록할 수 있어야 한다.
+      const recorder = (tracker ??= createTracker({ account: accounts, onError: recordError }));
+      let games = await accounts.games();
+      if (!stale() && Object.values(games).some((g) => g.state === 'playing')) {
+        const store = await online();
+        await recorder.settle(async (code) => ({
+          meta: await store.read(code, 'meta'), public: await store.read(code, 'public'),
+        }));
+        games = await accounts.games();
+      }
+      // 프로필만 못 읽었으면 기본값으로 보여주고 계속한다.
+      const profile = await accounts.profile().catch((e) => { console.warn(e); return null; })
+        ?? { id: current.id, nickname: current.id, avatar: 'd1', title: null };
+      if (stale()) return;
+      me = { uid: current.uid, profile, games };
+      show({ state: 'in', profile, summary: summarize(games) });
     } catch (error) {
       console.warn(error);
-      home?.setAccount({ state: 'error', message: authMessage(error) });
+      if (!stale()) show({ state: 'error', signedIn, message: authMessage(error) });
+    } finally {
+      clearTimeout(slow);
+    }
+  }
+
+  // 다른 탭에서 로그인이 바뀌면 예전 접속으로는 아무것도 할 수 없다.
+  function onLoginChanged(user) {
+    if (changing) return;
+    const uid = user?.uid ?? null;
+    if (storeUid && uid !== storeUid) {
+      connection.reset();
+      storeUid = null;
+      tracker = null;
+      me = null;
+      show({ state: 'loading' });
+      if (session && !session.local) {
+        session.leave({ stay: true });
+        notify('다른 곳에서 로그인이 바뀌어 첫 화면으로 돌아왔습니다.');
+      }
+      refreshAccount();
+    } else if ((user && !user.anonymous ? uid : null) !== accountUid) {
+      tracker = null;
+      me = null;
+      refreshAccount();
     }
   }
 
   async function changeLogin(work) {
     const accounts = await accountLink.get();
-    home?.setAccount({ state: 'loading' });
+    changing = true;
+    round++;
+    show({ state: 'loading' });
     try {
       await work(accounts);
     } finally {
       // 접속(uid)이 달라지므로 저장소와 추적기를 새로 만든다.
+      changing = false;
       connection?.reset();
+      storeUid = null;
       tracker = null;
       me = null;
       await refreshAccount();
@@ -153,6 +214,7 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
           onSave: guard(async (patch) => {
             const accounts = await accountLink.get();
             await accounts.saveProfile({ ...patch, nickname: cleanName(patch.nickname) });
+            show({ state: 'loading' });
             await refreshAccount();
           }),
         });
@@ -161,7 +223,7 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
         box.showModal();
       },
     });
-    home.setAccount(accountView());
+    home.setAccount(view);
     refreshAccount();
   }
 
@@ -170,8 +232,8 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
     home = null;
     const s = { store, code, local, game: null, signature: '', room: null, earned: [] };
     session = s;
-    // 혼자 연습과 손님은 기록하지 않는다.
-    const recorder = !local && me?.uid === store.uid ? tracker : null;
+    // 혼자 연습과 손님은 기록하지 않는다. 추적기는 내 계정의 접속인지 스스로 확인한다.
+    const recorder = local ? null : tracker;
     const stopHost = runHost(store, code, { onError: (e) => console.warn(e) });
     let unwatch = () => {};
     s.leave = guard(async ({ stay = false } = {}) => {
@@ -179,14 +241,17 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
       session = null;
       stopHost();
       unwatch();
+      s.game?.dispose();
       setUrl(null);
-      if (!stay) {
-        if (recorder && s.room) await recorder.leave(code, s.room, store.uid);
-        await store.leave(code);
-      }
+      // 첫 화면부터 보여주고, 기록과 퇴장은 뒤에서 마친다(끊겨 있어도 갇히지 않는다).
       goHome('');
+      if (stay) return;
+      const recorded = recorder && s.room ? recorder.leave(code, s.room, store.uid) : null;
+      await Promise.all([recorded, store.leave(code)]);
+      if (recorded) await refreshAccount();
     });
-    const willLose = () => Boolean(recorder && s.room?.meta?.status === 'playing' && countsForRecord(s.room.public));
+    const willLose = () => Boolean(recorder && accountUid === store.uid
+      && s.room?.meta?.status === 'playing' && countsForRecord(s.room.public));
     unwatch = store.watch(code, (room) => {
       if (session !== s) return;
       if (!room.meta) return;

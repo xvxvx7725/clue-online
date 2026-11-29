@@ -138,3 +138,19 @@ test('저장이 거부돼도 게임은 계속', async () => {
   await tracker.settle(async () => room);
   assert.ok(errors.length >= 1);
 });
+
+test('두 기기가 동시에 확정해도 오류 없이 하나', async () => {
+  const w = await world();
+  const [me] = w.players;
+  await me.tracker.see(w.code, me.room, me.uid);
+  const first = me.tracker;
+  me.tracker = { see: async () => [] };
+  await playOut(w);
+  me.tracker = first;
+  const errors = [];
+  const devices = [1, 2].map(() => createTracker({ account: me.account, now: () => 1, onError: (e) => errors.push(e) }));
+  const earned = await Promise.all(devices.map((d) => d.see(w.code, me.room, me.uid)));
+  assert.deepEqual(errors, []);
+  assert.equal((await games(me)).length, 1);
+  assert.ok(earned.every((list) => list.includes('first-game')));
+});

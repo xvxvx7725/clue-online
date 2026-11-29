@@ -1,5 +1,5 @@
 import {
-  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { ref, get, set } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { connectFirebase } from '../store/firebase.js';
@@ -31,6 +31,9 @@ export async function createFirebaseAccounts(config) {
     },
     async signOut() {
       await signOut(auth);
+    },
+    onChange(callback) {
+      return onAuthStateChanged(auth, (next) => callback(next ? { uid: next.uid, anonymous: next.isAnonymous } : null));
     },
     async profile() {
       if (!user()) return null;

@@ -7,6 +7,11 @@ const fail = (code) => Object.assign(new Error(code), { code });
 
 export function createMemoryAccounts(backend) {
   let session = null;
+  const watchers = new Set();
+  const change = (next) => {
+    session = next;
+    for (const watcher of watchers) watcher(next ? { uid: next.uid, anonymous: false } : null);
+  };
 
   const write = (path, value) => {
     const auth = session && { uid: session.uid, provider: 'password' };
@@ -29,17 +34,22 @@ export function createMemoryAccounts(backend) {
       if (backend.logins.has(id)) throw fail('auth/email-already-in-use');
       const uid = `account-${backend.logins.size + 1}`;
       backend.logins.set(id, { uid, hash: backend.hash(password) });
-      session = { uid, id };
+      change({ uid, id });
       write(`users/${uid}/profile`, { id, nickname: cleanName(nickname), avatar: 'd1', title: null });
     },
     async signIn(rawId, password) {
       const id = normalizeId(rawId);
       const login = backend.logins.get(id);
       if (!login || login.hash !== backend.hash(password)) throw fail('auth/invalid-credential');
-      session = { uid: login.uid, id };
+      change({ uid: login.uid, id });
     },
     async signOut() {
-      session = null;
+      change(null);
+    },
+    // 로그인한 사람이 바뀔 때마다 알려준다(다른 탭에서 바뀐 것 포함).
+    onChange(callback) {
+      watchers.add(callback);
+      return () => watchers.delete(callback);
     },
     async profile() {
       return session ? structuredClone(backend.users[session.uid]?.profile ?? null) : null;
