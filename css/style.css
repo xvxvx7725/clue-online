@@ -120,6 +120,14 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .answer .cards { margin: 0; }
 .buttons { display: flex; gap: 8px; }
 
+.rulebook { width: min(640px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0 24px 20px; border: 0; border-top: 6px solid var(--brass); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.rulebook::backdrop { background: #0a1512b3; }
+.rulebook header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; background: var(--paper); z-index: 1; }
+.rulebook h2 { font-size: 26px; }
+.rulebook h3 { font: 700 17px var(--title); color: var(--ink); margin: 14px 0 6px; }
+.rulebook h4 { font-size: 13px; margin: 8px 0 0; }
+.rulebook section > ul:not(.cards) { list-style: disc; padding-left: 18px; line-height: 1.7; }
+
 @media (max-width: 1000px) {
   .title-screen .sheet { margin: 4vh auto; width: min(380px, calc(100% - 32px)); }
   .game { height: auto; grid-template: auto auto auto auto / 1fr; }

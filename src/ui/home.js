@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { SCREENS } from './art.js';
+import { buildRulebook } from './rulebook.js';
 
 export function renderHome(root, { name, code, online, onCreate, onJoin, onPractice }) {
   const nameInput = h('input', { id: 'name', maxlength: 12, placeholder: '손님', value: name, autocomplete: 'nickname' });
@@ -10,6 +11,8 @@ export function renderHome(root, { name, code, online, onCreate, onJoin, onPract
     if (value) onJoin(nameInput.value, value);
     else codeInput.focus();
   };
+
+  const rulebook = buildRulebook();
 
   root.replaceChildren(h('div', { class: 'title-screen', style: `background-image:url(${SCREENS.title})` }, h('section', { class: 'sheet home' },
     h('h1', null, '클루'),
@@ -23,5 +26,7 @@ export function renderHome(root, { name, code, online, onCreate, onJoin, onPract
       h('button', { type: 'submit', disabled: !online }, '입장')),
     !online && h('p', { class: 'hint' }, 'Firebase 설정이 없어 온라인 대전은 꺼져 있습니다. 설정 방법은 README에 있습니다.'),
     h('button', { class: online ? '' : 'primary', onclick: () => onPractice(nameInput.value) }, '혼자 연습 (봇과 하기)'),
-    h('p', { class: 'hint' }, '혼자 연습은 새로고침하면 사라집니다.'))));
+    h('p', { class: 'hint' }, '혼자 연습은 새로고침하면 사라집니다.'),
+    h('button', { type: 'button', class: 'quiet', onclick: () => rulebook.showModal() }, '룰북 보기')),
+    rulebook));
 }
