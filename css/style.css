@@ -62,9 +62,6 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .plate { fill: #10241fcc; }
 .room-name { font: 700 .76px var(--title); text-anchor: middle; fill: #fff; }
 .passage { font-size: .44px; text-anchor: middle; fill: #f0d99a; }
-.weapon { pointer-events: none; }
-.weapon circle { fill: #fff; stroke: var(--ink); stroke-width: .07; }
-.weapon-name { font-size: .4px; font-weight: 700; text-anchor: middle; fill: #fff; }
 .door { fill: var(--brass); }
 .go { fill: #2f8fff55; stroke: #0b5fc0; stroke-width: .1; cursor: pointer; }
 .go:hover, .go:focus-visible { fill: #2f8fffaa; outline: none; }

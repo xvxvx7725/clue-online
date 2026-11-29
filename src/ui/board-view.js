@@ -60,21 +60,6 @@ export function renderBoard(view, dest, onPick) {
     }
   }
 
-  for (const [room, , x, y, w, hgt] of ROOM_RECTS) {
-    const weapons = Object.entries(view.weapons).filter(([, r]) => r === room).map(([name]) => name);
-    const gap = Math.min(1.35, (w - 1.1) / Math.max(weapons.length - 1, 1));
-    weapons.forEach((name, i) => {
-      const cx = x + w / 2 + (i - (weapons.length - 1) / 2) * gap;
-      const cy = y + hgt - 1.05;
-      nodes.push(s('g', { class: 'weapon' },
-        s('title', null, name),
-        s('circle', { cx, cy, r: 0.56 }),
-        picture(artOf(name), { x: cx - 0.43, y: cy - 0.43, width: 0.86, height: 0.86 }, 'xMidYMid meet'),
-        // 많이 모이면 이름이 겹치므로 위아래로 번갈아 적는다.
-        plate(cx, y + hgt - (gap < 1.2 && i % 2 ? 1.75 : 0.18), name, 0.4, 'weapon-name')));
-    });
-  }
-
   // 방 안의 말은 한 줄에 놓고, 많으면 조금씩 겹쳐서 놓는다.
   const inRoom = {};
   const crowd = {};
