@@ -125,7 +125,11 @@ test('정답', () => {
   s = ok(game({ phase: 'accuse' }), 'a', wrong);
   assert.equal(s.eliminated.a, true);
   assert.equal(s.turn.seat, 'b');
-  assert.deepEqual(s.priv.a.accusation, { suspect: '플럼', weapon: '밧줄', room: '식당', correct: false });
+  // 틀린 사람은 결과를 확인할 수 있도록 봉투 내용을 본인만 본다.
+  assert.deepEqual(s.priv.a.accusation, { suspect: '플럼', weapon: '밧줄', room: '식당', correct: false, solution: s.solution });
+  assert.deepEqual(seatView(s, 'a').accusation.solution, s.solution);
+  assert.equal(seatView(s, 'b').accusation, null);
+  assert.equal(seatView(s, 'b').reveal, null);
   s.turn = { seat: 'b', phase: 'accuse', dice: null };
   s = ok(s, 'b', wrong);
   assert.equal(s.turn.phase, 'start'); // 한 명 남아도 계속

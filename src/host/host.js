@@ -1,11 +1,10 @@
 import { createGame, applyAction } from '../engine/game.js';
 import { toPaths, fromRoom, isComplete } from '../store/codec.js';
 import { canStart, nextStep, nextHost, staleLobbySeats } from './rules.js';
+import { createScheduler } from './timer.js';
 
-const defaultSchedule = (fn, ms) => {
-  const id = setTimeout(fn, ms);
-  return () => clearTimeout(id);
-};
+let shared = null;
+const defaultSchedule = (fn, ms) => (shared ??= createScheduler())(fn, ms);
 
 export async function startGame(store, code, room, rng = Math.random) {
   const check = canStart(room.seats);

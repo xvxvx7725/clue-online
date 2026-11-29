@@ -129,14 +129,17 @@ export function createGameScreen(root, { store, code, local, guard, onLeave }) {
         h('button', { class: 'primary', onclick: onLeave }, '새 게임'),
       ];
     }
-    const out = view.eliminated[view.me] && h('p', { class: 'hint' },
-      `탈락했습니다. 카드는 계속 보여줘야 합니다.`);
+    const answer = view.accusation?.solution;
+    const out = view.eliminated[view.me] && [
+      h('p', { class: 'hint' }, '탈락했습니다. 카드는 계속 보여줘야 합니다.'),
+      answer && h('p', { class: 'claim' }, `정답(나에게만 보임): ${answer.suspect}, ${answer.weapon}, ${answer.room}`),
+    ];
     if (ui.sent) return [h('p', null, '반영하는 중…'), said];
 
     if (legal.types.includes('show')) {
       return [h('h2', null, '보여줄 카드를 고르세요'), said,
         h('p', { class: 'hint' }, `${nameOf(suggestion.by)}에게만 보입니다.`),
-        legal.matches.map((card) => h('button', { class: 'primary', onclick: () => send({ type: 'show', card }) }, `${card} 보여주기`))];
+        legal.matches.map((card) => h('button', { class: 'primary', onclick: () => send({ type: 'show', card }) }, `${card} 보여주기`)), out];
     }
     if (turn.seat !== view.me) {
       const waiting = turn.phase === 'disprove'

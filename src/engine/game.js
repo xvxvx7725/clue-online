@@ -178,7 +178,8 @@ const handlers = {
     }
     const s = state.solution;
     const correct = s.suspect === suspect && s.weapon === weapon && s.room === room;
-    state.priv[id].accusation = { suspect, weapon, room, correct };
+    // 틀린 사람은 결과를 확인할 수 있게 봉투 내용을 본인 칸에만 적는다.
+    state.priv[id].accusation = { suspect, weapon, room, correct, ...(correct ? {} : { solution: { ...s } }) };
     state.log.push({ t: 'accuse', seat: id, suspect, weapon, room, correct });
     if (correct) return finish(state, id);
     state.eliminated[id] = true;
