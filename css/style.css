@@ -71,8 +71,10 @@ input, select { border: 1px solid #8a9b93; background: #fff; padding: 7px 10px; 
 .room-go { fill: #2f8fff22; stroke-width: .22; stroke-dasharray: .5 .25; }
 .room-go:hover, .room-go:focus-visible { fill: #2f8fff55; }
 .token { pointer-events: none; }
-.token .ring { fill: none; stroke-width: .15; }
-.token .me { fill: none; stroke: #fff; stroke-width: .11; filter: drop-shadow(0 0 .12px #000); }
+.token path, .token rect, .token circle, .token ellipse { stroke: #0d1a16; stroke-width: .07; }
+.token .shadow { fill: #0006; stroke: none; }
+.token .shine { fill: #fff8; stroke: none; }
+.token.mine { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff); }
 .token.spare { opacity: .7; }
 
 .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }

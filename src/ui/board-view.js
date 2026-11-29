@@ -1,7 +1,7 @@
 import { s } from './dom.js';
 import { COLORS, PASSAGES, CENTER } from '../engine/cards.js';
 import { WIDTH, HEIGHT, ROOM_RECTS, DOORS, isCorridor } from '../engine/board.js';
-import { artOf, faceOf } from './art.js';
+import { artOf } from './art.js';
 import { picture } from './cards.js';
 
 const clickable = (props, label, onClick) => ({
@@ -14,6 +14,16 @@ const clickable = (props, label, onClick) => ({
     }
   },
 });
+
+// 말: 둥근 머리, 잘록한 몸통, 납작한 받침. 가운데가 (0, 0)이다.
+const pawn = (color) => [
+  s('ellipse', { cx: 0, cy: 0.52, rx: 0.52, ry: 0.13, class: 'shadow' }),
+  s('path', { d: 'M-.17-.14C-.17.14-.36.2-.37.34H.37C.36.2.17.14.17-.14Z', fill: color }),
+  s('rect', { x: -0.45, y: 0.32, width: 0.9, height: 0.2, rx: 0.09, fill: color }),
+  s('ellipse', { cx: 0, cy: -0.12, rx: 0.27, ry: 0.08, fill: color }),
+  s('circle', { cx: 0, cy: -0.37, r: 0.27, fill: color }),
+  s('ellipse', { cx: -0.09, cy: -0.46, rx: 0.08, ry: 0.06, class: 'shine' }),
+];
 
 // dest가 있으면 갈 수 있는 칸과 방을 눌러 이동한다.
 export function renderBoard(view, dest, onPick) {
@@ -79,7 +89,7 @@ export function renderBoard(view, dest, onPick) {
   const inRoom = {};
   const crowd = {};
   for (const pos of Object.values(view.tokens)) if (pos.room) crowd[pos.room] = (crowd[pos.room] ?? 0) + 1;
-  Object.entries(view.tokens).forEach(([suspect, pos], index) => {
+  Object.entries(view.tokens).forEach(([suspect, pos]) => {
     let cx;
     let cy;
     if (pos.room) {
@@ -95,15 +105,12 @@ export function renderBoard(view, dest, onPick) {
     }
     const seat = view.seats.find((p) => p.suspect === suspect);
     const mine = seat?.id === view.me;
-    const r = mine ? 0.62 : 0.52;
-    const clip = `face-${index}`;
-    nodes.push(s('g', { class: `token${seat ? '' : ' spare'}${mine ? ' mine' : ''}` },
-      s('title', null, seat ? `${suspect} — ${seat.name}` : suspect),
-      s('clipPath', { id: clip }, s('circle', { cx, cy, r })),
-      s('g', { 'clip-path': `url(#${clip})` },
-        picture(faceOf(suspect), { x: cx - r, y: cy - r, width: r * 2, height: r * 2 })),
-      s('circle', { cx, cy, r, class: 'ring', style: `stroke:${COLORS[suspect]}` }),
-      mine && s('circle', { cx, cy, r: r + 0.12, class: 'me' })));
+    nodes.push(s('g', {
+      class: `token${seat ? '' : ' spare'}${mine ? ' mine' : ''}`,
+      transform: `translate(${cx} ${cy}) scale(${mine ? 1.1 : 0.92})`,
+    },
+    s('title', null, seat ? `${suspect} — ${seat.name}` : suspect),
+    pawn(COLORS[suspect])));
   });
 
   return s('svg', { viewBox: `-0.2 -0.2 ${WIDTH + 0.4} ${HEIGHT + 0.4}`, class: 'board', 'aria-label': '게임판' }, nodes);
