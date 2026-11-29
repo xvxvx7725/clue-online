@@ -1,0 +1,55 @@
+// database.rules.json과 같은 조건. 한쪽을 바꾸면 다른 쪽도 바꾼다.
+export const HOST_TIMEOUT = 30_000;
+const STATUS = ['lobby', 'playing', 'over'];
+const OPEN = ['meta', 'members', 'seats', 'presence'];
+
+const isHost = (room, uid) => room?.meta?.hostUid === uid;
+
+export function canRead(room, uid, path) {
+  if (!uid) return false;
+  const [top, key] = path.split('/');
+  if (OPEN.includes(top)) return true;
+  if (top === 'public') return Boolean(room?.members?.[uid]);
+  if (top === 'hands' || top === 'private' || top === 'actions') return key === uid || isHost(room, uid);
+  if (top === 'secret') return isHost(room, uid);
+  if (top === 'notes') return key === uid;
+  return false;
+}
+
+export function canWrite(room, uid, path, value, now) {
+  if (!uid) return false;
+  const [top, key] = path.split('/');
+  const host = isHost(room, uid);
+  const lobby = room?.meta?.status === 'lobby';
+  switch (top) {
+    case 'meta': {
+      if (!key) return !room?.meta && value?.hostUid === uid && value?.status === 'lobby';
+      if (key === 'status') return host && STATUS.indexOf(value) > STATUS.indexOf(room.meta.status);
+      if (key === 'hostUid') {
+        const old = room?.presence?.[room?.meta?.hostUid];
+        return value === uid && Boolean(room?.members?.[uid])
+          && old?.online === false && old.at <= now - HOST_TIMEOUT;
+      }
+      return false;
+    }
+    case 'members':
+    case 'seats':
+      return Boolean(key) && Boolean(room?.meta) && (host || (lobby && key === uid));
+    case 'presence':
+      return key === uid;
+    case 'public':
+      return !key && host && value != null
+        && (room.public === undefined || value.version > room.public.version);
+    case 'hands':
+    case 'private':
+      return Boolean(key) && host;
+    case 'secret':
+      return host;
+    case 'notes':
+      return key === uid;
+    case 'actions':
+      return Boolean(key) && (key === uid || (host && value === null));
+    default:
+      return false;
+  }
+}

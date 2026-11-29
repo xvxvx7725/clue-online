@@ -25,3 +25,39 @@ export function game(patch = {}) {
   if (patch.solution) state.solution = patch.solution;
   return state;
 }
+
+export function fakeClock(start = 1_000_000) {
+  let time = start;
+  let timers = [];
+  const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
+  return {
+    now: () => time,
+    schedule(fn, ms) {
+      const timer = { at: time + ms, fn };
+      timers.push(timer);
+      return () => { timers = timers.filter((t) => t !== timer); };
+    },
+    async advance(ms) {
+      const end = time + ms;
+      await flush();
+      for (;;) {
+        const due = timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        timers = timers.filter((t) => t !== due);
+        time = Math.max(time, due.at);
+        due.fn();
+        await flush();
+      }
+      time = end;
+    },
+  };
+}
+
+// Realtime Database처럼 빈 배열·빈 객체·null을 지운다.
+export function strip(value) {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== 'object') return value;
+  const entries = Object.entries(value).map(([k, v]) => [k, strip(v)]).filter(([, v]) => v !== undefined);
+  if (!entries.length) return undefined;
+  return Array.isArray(value) ? entries.map(([, v]) => v) : Object.fromEntries(entries);
+}
