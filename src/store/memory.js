@@ -5,6 +5,10 @@ import { createRoomWith, joinRoomWith, leaveWith } from './common.js';
 export function createMemoryBackend({ now = Date.now } = {}) {
   const rooms = new Map();
   const listeners = new Set();
+  const users = {};
+  const logins = new Map();
+  // 가짜 로그인용. 비밀번호를 그대로 들고 있지 않기 위한 것일 뿐이다.
+  const hash = (text) => [...String(text)].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) | 0, 7);
 
   const visible = (room, uid) => {
     const out = {};
@@ -29,6 +33,10 @@ export function createMemoryBackend({ now = Date.now } = {}) {
   };
 
   return {
+    rooms,
+    users,
+    logins,
+    hash,
     connect(uid) {
       const store = {
         uid,

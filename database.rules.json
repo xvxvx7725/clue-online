@@ -66,6 +66,19 @@
           }
         }
       }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "profile": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'password' && newData.exists()"
+        },
+        "games": {
+          "$game": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'password' && newData.exists() && root.child('rooms').child($game).child('members').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'playing') && (newData.child('result').val() !== 'win' || (root.child('rooms').child($game).child('meta').child('status').val() === 'over' && root.child('rooms').child($game).child('public').child('winner').val() === auth.uid))"
+          }
+        }
+      }
     }
   }
 }

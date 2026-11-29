@@ -32,3 +32,19 @@ test('구독 경로', () => {
   assert.deepEqual(readablePaths(room, 'g'), [...open, 'public', 'notes/g', 'hands/g', 'private/g', 'actions/g']);
   assert.deepEqual(readablePaths(room, 'h'), [...open, 'public', 'notes/h', 'hands', 'private', 'actions', 'secret']);
 });
+
+test('계정 규칙', () => {
+  const { rules } = JSON.parse(readFileSync('database.rules.json', 'utf8'));
+  const user = rules.users.$uid;
+  assert.ok(!rules.users['.read'] && !rules.users['.write'] && !user['.write']);
+  assert.match(user['.read'], /auth\.uid === \$uid/);
+  for (const rule of [user.profile['.write'], user.games.$game['.write']]) {
+    assert.match(rule, /sign_in_provider === 'password'/);
+    assert.match(rule, /auth\.uid === \$uid/);
+    assert.match(rule, /newData\.exists\(\)/);
+  }
+  const game = user.games.$game['.write'];
+  assert.match(game, /child\('members'\)\.child\(auth\.uid\)\.exists\(\)/);
+  assert.match(game, /data\.child\('state'\)\.val\(\) === 'playing'/);
+  assert.match(game, /child\('winner'\)\.val\(\) === auth\.uid/);
+});

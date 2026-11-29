@@ -63,3 +63,20 @@ export function readablePaths(room, uid) {
   else if (member) paths.push(`hands/${uid}`, `private/${uid}`, `actions/${uid}`);
   return paths;
 }
+
+// users/{uid}: 본인만 읽고, 비밀번호 계정만 자기 것을 쓴다.
+export function canReadUser(uid, path) {
+  const [top, owner] = path.split('/');
+  return top === 'users' && Boolean(uid) && owner === uid;
+}
+
+export function canWriteUser(db, auth, path, value) {
+  const [top, owner, section, code] = path.split('/');
+  if (top !== 'users' || !auth?.uid || owner !== auth.uid || auth.provider !== 'password' || value == null) return false;
+  if (section === 'profile') return !code;
+  if (section !== 'games' || !code) return false;
+  const room = db.rooms?.[code];
+  const old = db.users?.[owner]?.games?.[code];
+  if (!room?.members?.[owner] || (old && old.state !== 'playing')) return false;
+  return value.result !== 'win' || (room.meta?.status === 'over' && room.public?.winner === owner);
+}
