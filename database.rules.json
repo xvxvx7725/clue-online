@@ -64,6 +64,25 @@
             ".read": "auth != null && auth.uid === $key",
             ".write": "auth != null && (auth.uid === $key || ((auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid) && !newData.exists()))"
           }
+        },
+        "chat": {
+          ".read": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists()",
+          "$msg": {
+            ".write": "auth != null && root.child('rooms').child($code).child('members').child(auth.uid).exists() && !data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && !(root.child('rooms').child($code).child('meta').child('status').val() === 'playing' && root.child('rooms').child($code).child('public').child('eliminated').child(auth.uid).exists())",
+            ".validate": "newData.hasChildren(['uid', 'text', 'at'])",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },

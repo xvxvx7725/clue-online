@@ -1,4 +1,6 @@
 // database.rules.json과 같은 조건. 한쪽을 바꾸면 다른 쪽도 바꾼다.
+import { canChat, CHAT_LIMIT } from '../chat.js';
+
 export const HOST_TIMEOUT = 30_000;
 const STATUS = ['lobby', 'playing', 'over'];
 const OPEN = ['meta', 'members', 'seats', 'presence'];
@@ -9,7 +11,7 @@ export function canRead(room, uid, path) {
   if (!uid) return false;
   const [top, key] = path.split('/');
   if (OPEN.includes(top)) return true;
-  if (top === 'public') return Boolean(room?.members?.[uid]);
+  if (top === 'public' || top === 'chat') return Boolean(room?.members?.[uid]);
   if (top === 'hands' || top === 'private' || top === 'actions') return key === uid || isHost(room, uid);
   if (top === 'secret') return isHost(room, uid);
   if (top === 'notes') return key === uid;
@@ -47,6 +49,11 @@ export function canWrite(room, uid, path, value, now) {
       return host;
     case 'notes':
       return key === uid;
+    case 'chat':
+      return Boolean(key) && room?.chat?.[key] === undefined && value?.uid === uid && canChat(room, uid)
+        && Object.keys(value).every((k) => ['uid', 'text', 'at'].includes(k))
+        && typeof value.text === 'string' && value.text.length > 0 && value.text.length <= CHAT_LIMIT
+        && typeof value.at === 'number';
     case 'actions':
       return Boolean(key) && (key === uid || (host && value === null));
     default:
@@ -58,7 +65,7 @@ export function canWrite(room, uid, path, value, now) {
 export function readablePaths(room, uid) {
   const paths = [...OPEN];
   const member = Boolean(room?.members?.[uid]);
-  if (member) paths.push('public', `notes/${uid}`);
+  if (member) paths.push('public', 'chat', `notes/${uid}`);
   if (isHost(room, uid)) paths.push('hands', 'private', 'actions', 'secret');
   else if (member) paths.push(`hands/${uid}`, `private/${uid}`, `actions/${uid}`);
   return paths;

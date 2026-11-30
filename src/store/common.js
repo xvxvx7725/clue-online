@@ -1,5 +1,6 @@
 // 두 저장소가 함께 쓰는 방 만들기·입장·나가기. store.read/update/now/uid만 사용한다.
 import { cleanName, freeColor } from '../host/rules.js';
+import { cleanMessage } from '../chat.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const makeCode = (random = Math.random) =>
@@ -49,4 +50,13 @@ export async function leaveWith(store, code) {
   if (meta?.status === 'lobby') {
     await store.update(code, { [`members/${store.uid}`]: null, [`seats/${store.uid}`]: null });
   }
+}
+
+export async function sendChatWith(store, code, value) {
+  const text = cleanMessage(value);
+  if (!text) return;
+  const at = store.now();
+  // 시간 순으로 늘어서고 서로 겹치지 않는 열쇠
+  const id = `${at.toString(36).padStart(10, '0')}${makeCode()}`;
+  await store.update(code, { [`chat/${id}`]: { uid: store.uid, text, at } });
 }

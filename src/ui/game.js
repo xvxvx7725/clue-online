@@ -4,6 +4,8 @@ import { renderNotes } from './notes.js';
 import { cardTile } from './cards.js';
 import { seatAvatar } from './avatars.js';
 import { ACHIEVEMENTS } from '../account/records.js';
+import { createChat } from './chat.js';
+import { listMessages, canChat } from '../chat.js';
 import { SCREENS, resultOf } from './art.js';
 import { SUSPECTS, WEAPONS, ROOMS, CENTER, PASSAGES } from '../engine/cards.js';
 import { viewFromRoom } from '../store/codec.js';
@@ -19,6 +21,11 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
   let confirmLeave = false; // 나가면 패배인 판에서는 한 번 더 묻는다.
   let confirmTimer = null;
   let disposed = false; // 방을 떠난 뒤에는 다시 그리지 않는다.
+  // 화면 뼈대는 한 번만 만들고 칸 안만 갈아끼운다. 채팅 칸은 떼어내지 않는다.
+  let frame = null;
+  let talking = false; // 채팅 탭을 보고 있는지
+  const chat = local ? null : createChat({ uid: store.uid, send: guard((text) => store.sendChat(code, text)) });
+  chat?.setVisible(false);
   let dialog = null; // 봇이 움직여 화면을 다시 그려도 같은 결과창을 계속 쓴다.
 
   const redraw = () => {
@@ -50,6 +57,7 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
     if (disposed) return;
     room = next;
     if (!room?.public) return;
+    updateChat();
     const mine = room.public.order && Object.values(room.public.order).includes(store.uid);
     if (!mine) {
       root.replaceChildren(h('section', { class: 'sheet' },
@@ -87,41 +95,90 @@ export function createGameScreen(root, { store, code, local, guard, onLeave, wil
     const atBottom = !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 8;
     const scroll = previous?.scrollTop ?? 0;
 
-    root.replaceChildren(h('div', { class: 'game' },
-      h('header', null,
-        h('span', { class: 'brand' }, '클루'),
-        h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
-          class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
+    frame ??= buildFrame();
+    updateChat();
+    frame.head.replaceChildren(h('header', null,
+      h('span', { class: 'brand' }, '클루'),
+      h('ul', { class: 'players', 'aria-label': '진행 순서' }, view.order.map((id) => h('li', {
+        class: [turn.seat === id && turn.phase !== 'over' && 'now', view.eliminated[id] && 'out'].filter(Boolean).join(' '),
+      },
+      seatAvatar(seatOf(id)),
+      `${nameOf(id)} (${seatOf(id).color}, `,
+      h('img', { class: 'back', src: SCREENS.cardBack, alt: '카드' }),
+      `${view.handCounts[id]}장)`,
+      view.eliminated[id] && ' 탈락', away(id) && ' 끊김',
+      seatOf(id).title && h('span', { class: 'title-badge' }, seatOf(id).title)))),
+      h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
+      h('button', {
+        class: 'quiet',
+        onclick: () => {
+          if (!willLose() || confirmLeave) return onLeave();
+          confirmLeave = true;
+          // 두 번째 누름이 없으면 원래 단추로 돌아간다.
+          confirmTimer = setTimeout(() => { confirmLeave = false; redraw(); }, 4000);
+          return redraw();
         },
-        seatAvatar(seatOf(id)),
-        `${nameOf(id)} (${seatOf(id).color}, `,
-        h('img', { class: 'back', src: SCREENS.cardBack, alt: '카드' }),
-        `${view.handCounts[id]}장)`,
-        view.eliminated[id] && ' 탈락', away(id) && ' 끊김',
-        seatOf(id).title && h('span', { class: 'title-badge' }, seatOf(id).title)))),
-        h('span', { class: 'code-small' }, local ? '혼자 연습' : `방 ${code}`),
-        h('button', {
-          class: 'quiet',
-          onclick: () => {
-            if (!willLose() || confirmLeave) return onLeave();
-            confirmLeave = true;
-            // 두 번째 누름이 없으면 원래 단추로 돌아간다.
-            confirmTimer = setTimeout(() => { confirmLeave = false; redraw(); }, 4000);
-            return redraw();
-          },
-        }, confirmLeave && willLose() ? '정말 나가기 (패배)' : '나가기')),
-      renderBoard(view, legal.types.includes('move') && !ui.sent && !ui.confirm ? legal.dest : null, choose),
-      h('div', { class: 'side' },
-        h('section', { class: 'panel actions', 'aria-live': 'polite' }, actions(view, nameOf)),
-        h('section', { class: 'panel' },
-          h('h2', null, '내 카드'),
-          h('ul', { class: 'cards' }, view.hand.map((c) => cardTile(c))),
-          view.publicCards.length > 0 && [h('h2', null, '모두에게 공개된 카드'),
-            h('ul', { class: 'cards open' }, view.publicCards.map((c) => cardTile(c)))]),
-        h('section', { class: 'panel log-panel' }, h('h2', null, '기록'), log)),
-      renderNotes(marks, saveNotes),
-      resultDialog(view, nameOf)));
+      }, confirmLeave && willLose() ? '정말 나가기 (패배)' : '나가기')));
+    frame.board.replaceChildren(renderBoard(view, legal.types.includes('move') && !ui.sent && !ui.confirm ? legal.dest : null, choose));
+    frame.top.replaceChildren(
+      h('section', { class: 'panel actions', 'aria-live': 'polite' }, ...[actions(view, nameOf)].flat(Infinity).filter(Boolean)),
+      h('section', { class: 'panel' },
+        h('h2', null, '내 카드'),
+        h('ul', { class: 'cards' }, view.hand.map((c) => cardTile(c))),
+        ...(view.publicCards.length > 0 ? [h('h2', null, '모두에게 공개된 카드'),
+          h('ul', { class: 'cards open' }, view.publicCards.map((c) => cardTile(c)))] : [])));
+    frame.log.replaceChildren(log);
+    frame.notes.replaceChildren(renderNotes(marks, saveNotes));
+    const result = resultDialog(view, nameOf);
+    // 같은 결과창은 다시 끼우지 않는다.
+    if (frame.shown !== result) {
+      frame.shown = result;
+      frame.over.replaceChildren(...(result ? [result] : []));
+    }
     log.scrollTop = atBottom ? log.scrollHeight : scroll;
+  }
+
+  function buildFrame() {
+    const slot = () => h('div', { class: 'slot' });
+    const parts = { head: slot(), board: slot(), top: slot(), log: slot(), notes: slot(), over: slot(), shown: null };
+    const tab = (label, forChat) => h('button', {
+      type: 'button', class: 'tab', 'aria-pressed': String(talking === forChat),
+      onclick: () => showTalk(forChat),
+    }, label);
+    if (chat) {
+      parts.logTab = tab('기록', false);
+      parts.chatTab = tab('채팅', true);
+      chat.node.hidden = true;
+    }
+    root.replaceChildren(h('div', { class: 'game' },
+      parts.head,
+      parts.board,
+      h('div', { class: 'side' },
+        parts.top,
+        h('section', { class: 'panel log-panel' },
+          chat ? h('div', { class: 'tabs' }, parts.logTab, parts.chatTab) : h('h2', null, '기록'),
+          parts.log,
+          chat?.node)),
+      parts.notes,
+      parts.over));
+    return parts;
+  }
+
+  function showTalk(next) {
+    talking = next;
+    chat.setVisible(next);
+    chat.node.hidden = !next;
+    frame.log.hidden = next;
+    frame.logTab.setAttribute('aria-pressed', String(!next));
+    frame.chatTab.setAttribute('aria-pressed', String(next));
+    updateChat();
+  }
+
+  function updateChat() {
+    if (!chat || !room?.public) return;
+    const people = Object.fromEntries(Object.values(room.public.seats).map((p) => [p.id, { name: p.name, color: p.color }]));
+    chat.update({ messages: listMessages(room), people, canSend: canChat(room, store.uid) });
+    if (frame) frame.chatTab.textContent = chat.unread() ? `채팅 (${chat.unread()})` : '채팅';
   }
 
   // 게임 종료와 탈락은 판 위에 크게 알린다. 닫으면 판을 볼 수 있다.

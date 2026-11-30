@@ -29,8 +29,8 @@ test('구독 경로', () => {
   const open = ['meta', 'members', 'seats', 'presence'];
   assert.deepEqual(readablePaths(room, 'o'), open);
   assert.deepEqual(readablePaths({}, 'g'), open);
-  assert.deepEqual(readablePaths(room, 'g'), [...open, 'public', 'notes/g', 'hands/g', 'private/g', 'actions/g']);
-  assert.deepEqual(readablePaths(room, 'h'), [...open, 'public', 'notes/h', 'hands', 'private', 'actions', 'secret']);
+  assert.deepEqual(readablePaths(room, 'g'), [...open, 'public', 'chat', 'notes/g', 'hands/g', 'private/g', 'actions/g']);
+  assert.deepEqual(readablePaths(room, 'h'), [...open, 'public', 'chat', 'notes/h', 'hands', 'private', 'actions', 'secret']);
 });
 
 test('계정 규칙', () => {

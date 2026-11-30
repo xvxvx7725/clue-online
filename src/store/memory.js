@@ -1,5 +1,5 @@
 import { canRead, canWrite } from './permissions.js';
-import { createRoomWith, joinRoomWith, leaveWith } from './common.js';
+import { createRoomWith, joinRoomWith, leaveWith, sendChatWith } from './common.js';
 
 // 한 브라우저 안에서만 사는 저장소. 혼자 연습과 테스트에 쓴다.
 export function createMemoryBackend({ now = Date.now } = {}) {
@@ -15,7 +15,7 @@ export function createMemoryBackend({ now = Date.now } = {}) {
     for (const top of ['meta', 'members', 'seats', 'presence', 'public', 'secret']) {
       if (room[top] !== undefined && canRead(room, uid, top)) out[top] = room[top];
     }
-    for (const top of ['hands', 'private', 'notes', 'actions']) {
+    for (const top of ['hands', 'private', 'notes', 'actions', 'chat']) {
       const keys = Object.keys(room[top] ?? {}).filter((k) => canRead(room, uid, `${top}/${k}`));
       if (keys.length) out[top] = Object.fromEntries(keys.map((k) => [k, room[top][k]]));
     }
@@ -73,6 +73,7 @@ export function createMemoryBackend({ now = Date.now } = {}) {
         createRoom: (name, extra) => createRoomWith(store, name, extra),
         joinRoom: (code, name, extra) => joinRoomWith(store, code, name, extra),
         leave: (code) => leaveWith(store, code),
+        sendChat: (code, text) => sendChatWith(store, code, text),
         sendAction: (code, action) => store.update(code, { [`actions/${uid}`]: action }),
         async claimHost(code) {
           try {

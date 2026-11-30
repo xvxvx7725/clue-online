@@ -91,7 +91,29 @@ legend { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
 .cards.open .card { border-style: dashed; }
 .actions > .card { width: 132px; max-width: 132px; align-self: center; font-size: 16px; }
 .cards.solution { grid-template-columns: repeat(3, 76px); justify-content: center; }
-.log-panel { flex: 1; min-height: 90px; display: flex; flex-direction: column; gap: 4px; }
+.log-panel { flex: 1; min-height: 150px; display: flex; flex-direction: column; gap: 4px; }
+.slot { display: contents; }
+.slot[hidden] { display: none; }
+.side > .slot > .actions { max-height: 62%; }
+.tabs { display: flex; gap: 6px; }
+.tab { padding: 3px 12px; font-weight: 700; border-color: #8a9b93; }
+.tab[aria-pressed='true'], .tab[aria-pressed='true']:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chat { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.chat[hidden] { display: none; }
+.chat-list { overflow-y: auto; flex: 1; min-height: 0; font-size: 13px; overflow-wrap: anywhere; }
+.chat-list li { padding: 2px 0; }
+.chat-list strong[data-color='보라'] { color: #6a3d95; }
+.chat-list strong[data-color='하양'] { color: #6d6a5e; }
+.chat-list strong[data-color='빨강'] { color: #b02a26; }
+.chat-list strong[data-color='초록'] { color: #1f6e3f; }
+.chat-list strong[data-color='노랑'] { color: #8a6300; }
+.chat-list strong[data-color='파랑'] { color: #1f57a0; }
+.chat-form { display: flex; gap: 6px; }
+.chat-form input { flex: 1; min-width: 0; }
+.lobby-screen { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px; padding: 5vh 16px; }
+.lobby-screen .sheet { margin: 0; }
+.lobby-screen .talk { width: min(360px, 100%); }
+.talk .chat-list { height: 300px; flex: none; }
 .log { overflow-y: auto; flex: 1; min-height: 0; font-size: 12.5px; }
 .log li { padding: 2px 0; border-bottom: 1px solid #c3cfc8; }
 .reveal { font-size: 13px; }

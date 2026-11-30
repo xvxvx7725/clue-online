@@ -201,3 +201,46 @@ test('로그인하지 않은 채 초대 링크를 열어도 입장하지 않음'
   assert.ok(app.onHome());
   assert.equal(Object.keys(await app.backend.connect('host').read(code, 'members')).length, 1);
 });
+
+test('게임 화면을 다시 그려도 채팅 칸은 떼어내지 않음', async () => {
+  const app = await browser().start();
+  const code = await app.play();
+  const path = (node, target, trail = []) => (node === target ? [...trail, node]
+    : typeof node === 'string' ? null
+      : node.children.reduce((found, c) => found ?? path(c, target, [...trail, node]), null));
+  const input = () => find(app.root, (n) => n.tag === 'input' && n.attrs.class === 'chat-input')[0];
+  await until(input);
+  const first = input();
+  const chain = path(app.root, first);
+  const removed = [];
+  // 입력 칸을 담은 조상들이 자식을 갈아끼우면 입력이 끊긴다.
+  for (const node of chain.slice(0, -1)) {
+    const real = node.replaceChildren.bind(node);
+    node.replaceChildren = (...next) => {
+      removed.push(node.attrs.class ?? node.tag);
+      real(...next);
+    };
+  }
+  await app.backend.connect('friend').sendChat(code, '안녕하세요');
+  await until(() => text(app.root).includes('안녕하세요'));
+  await sleep(1400); // 봇과 상태 변화로 다시 그리는 동안
+  assert.deepEqual(removed, []);
+  assert.equal(input(), first);
+  assert.ok(text(app.root).includes('채팅'));
+  await app.quit();
+});
+
+test('대기실에 채팅이 있고 혼자 연습에는 없음', async () => {
+  const app = await browser().start();
+  await until(app.canPlay);
+  app.press('방 만들기');
+  await until(() => app.button('게임 시작'));
+  assert.equal(find(app.root, (n) => n.attrs.class === 'chat-input').length, 1);
+  app.press('나가기');
+  await until(app.canPlay);
+  app.press('혼자 연습');
+  await until(() => app.button('게임 시작'));
+  assert.equal(find(app.root, (n) => n.attrs.class === 'chat-input').length, 0);
+  app.press('나가기');
+  await until(app.onHome);
+});

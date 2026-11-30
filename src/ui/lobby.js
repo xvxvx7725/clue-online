@@ -4,7 +4,7 @@ import { seatAvatar } from './avatars.js';
 import { canStart, freeColor, nextBotId } from '../host/rules.js';
 import { startGame } from '../host/host.js';
 
-export function renderLobby(root, { room, store, code, local, guard, notify, onLeave }) {
+export function renderLobby(root, { room, store, code, local, guard, notify, onLeave, chatNode }) {
   const host = room.meta.hostUid === store.uid;
   const seats = Object.entries(room.seats ?? {}).sort(([, a], [, b]) => a.joinedAt - b.joinedAt);
   const check = canStart(room.seats);
@@ -41,7 +41,14 @@ export function renderLobby(root, { room, store, code, local, guard, notify, onL
     notify('초대 링크를 복사했습니다.');
   });
 
-  root.replaceChildren(h('section', { class: 'sheet lobby' },
+  // 채팅 칸은 그대로 두고 대기실 칸만 다시 그린다.
+  let screen = root.querySelector('.lobby-screen');
+  if (!screen) {
+    screen = h('div', { class: 'lobby-screen' }, h('div', { class: 'slot' }),
+      chatNode && h('section', { class: 'sheet talk' }, h('h2', null, '채팅'), chatNode));
+    root.replaceChildren(screen);
+  }
+  screen.children[0].replaceChildren(h('section', { class: 'sheet lobby' },
     h('h1', null, local ? '혼자 연습' : '대기실'),
     !local && h('p', { class: 'room-code' }, '방 코드 ', h('b', null, code), ' ', h('button', { class: 'quiet', onclick: copy }, '초대 링크 복사')),
     h('ul', { class: 'seats' }, seats.map(row)),

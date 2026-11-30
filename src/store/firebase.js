@@ -4,7 +4,7 @@ import {
   getDatabase, ref, get, set, update, onValue, onDisconnect, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { readablePaths } from './permissions.js';
-import { createRoomWith, joinRoomWith, leaveWith } from './common.js';
+import { createRoomWith, joinRoomWith, leaveWith, sendChatWith } from './common.js';
 
 let shared = null;
 // 게임 저장소와 계정이 같은 앱과 로그인을 쓴다.
@@ -126,6 +126,7 @@ export async function createFirebaseStore(config) {
     createRoom: (name, extra) => createRoomWith(store, name, extra),
     joinRoom: (code, name, extra) => joinRoomWith(store, code, name, extra),
     leave: (code) => leaveWith(store, code),
+    sendChat: (code, text) => sendChatWith(store, code, text),
     sendAction: (code, action) => store.update(code, { [`actions/${uid}`]: action }),
     async claimHost(code) {
       try {

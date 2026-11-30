@@ -4,6 +4,8 @@ import { renderLobby } from './lobby.js';
 import { createGameScreen } from './game.js';
 import { buildProfile } from './profile.js';
 import { createConnection } from './connection.js';
+import { createChat } from './chat.js';
+import { listMessages, canChat } from '../chat.js';
 import { createMemoryBackend } from '../store/memory.js';
 import { runHost } from '../host/host.js';
 import { freeColor, cleanName } from '../host/rules.js';
@@ -246,6 +248,7 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
     if (!local) setUrl(code);
     home = null;
     const s = { store, code, local, game: null, signature: '', room: null, earned: [] };
+    const lobbyChat = local ? null : createChat({ uid: store.uid, send: guard((text) => store.sendChat(code, text)) });
     session = s;
     // 혼자 연습과 손님은 기록하지 않는다. 추적기는 내 계정의 접속인지 스스로 확인한다.
     const recorder = local ? null : tracker;
@@ -277,10 +280,11 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
           notify('대기실에서 자리가 비워졌습니다. 다시 입장해 주세요.');
           return;
         }
+        lobbyChat?.update({ messages: listMessages(room), people: room.seats ?? {}, canSend: canChat(room, store.uid) });
         const signature = JSON.stringify([room.meta, room.seats, room.presence]);
         if (signature === s.signature) return;
         s.signature = signature;
-        renderLobby(root, { room, store, code, local, guard, notify, onLeave: () => s.leave() });
+        renderLobby(root, { room, store, code, local, guard, notify, onLeave: () => s.leave(), chatNode: lobbyChat?.node });
       } else if (room.public) {
         s.game ??= createGameScreen(root, {
           store, code, local, guard, willLose, earned: () => s.earned, onLeave: () => s.leave(),
