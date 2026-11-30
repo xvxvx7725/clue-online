@@ -132,6 +132,8 @@ summary { cursor: pointer; font-weight: 700; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field[hidden] { display: none; }
+.play { display: flex; flex-direction: column; gap: 9px; }
+.play[hidden] { display: none; }
 .title-screen .sheet { max-height: 96vh; overflow-y: auto; }
 .title-screen .sheet > * { flex: none; }
 .profile-card { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }

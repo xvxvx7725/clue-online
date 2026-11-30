@@ -49,6 +49,7 @@ function browser({ accounts: tune = (a) => a, store: tuneStore = (s) => s, signe
     },
     onHome: () => Boolean(find(root, (n) => n.attrs.class === 'title-screen').length),
     inGame: () => Boolean(find(root, (n) => n.attrs.class === 'game').length),
+    canPlay: () => find(root, (n) => n.attrs.class === 'play')[0]?.hidden === false,
     box: () => text(find(root, (n) => n.attrs.class === 'account-box')[0] ?? element('x')),
     async start() {
       if (signedIn) await real.signUp('tester01', 'secret12', '셜록');
@@ -61,7 +62,7 @@ function browser({ accounts: tune = (a) => a, store: tuneStore = (s) => s, signe
     },
     // 내가 만든 방에 손님 한 명과 봇 하나를 앉히고 시작한다.
     async play() {
-      await until(() => app.button('방 만들기') && !app.button('방 만들기').disabled);
+      await until(app.canPlay);
       app.press('방 만들기');
       await until(() => app.button('게임 시작'));
       const code = new URL(globalThis.location.href).searchParams.get('room');
@@ -101,12 +102,12 @@ test('나가기는 네트워크를 기다리지 않고 첫 화면으로', async 
   await until(app.onHome, 200);
 });
 
-test('계정을 확인하는 동안은 방 단추를 막고, 그 뒤 게임은 기록됨', async () => {
+test('계정을 확인하는 동안은 게임을 감추고, 그 뒤 게임은 기록됨', async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
   const app = await browser({ accounts: (a) => ({ ...a, current: async () => { await gate; return a.current(); } }) }).start();
   await sleep(30);
-  assert.ok(app.button('방 만들기').disabled);
+  assert.ok(!app.canPlay());
   release();
   await app.play();
   await until(() => Object.keys(app.backend.users['account-1'].games ?? {}).length === 1);
@@ -136,10 +137,10 @@ test('늦게 끝난 이전 확인이 로그아웃 상태를 덮지 않음', asyn
   await until(() => calls === 1);
   // 다른 곳에서 로그아웃한다.
   await app.real.signOut();
-  await until(() => app.box().includes('아이디로 로그인'));
+  await until(() => app.box().includes('회원가입 또는 로그인'));
   release();
   await sleep(50);
-  assert.ok(app.box().includes('아이디로 로그인') && !app.box().includes('셜록'));
+  assert.ok(app.box().includes('회원가입 또는 로그인') && !app.box().includes('셜록'));
 });
 
 test('게임 중 다른 탭에서 로그인이 바뀌면 첫 화면으로', async () => {
@@ -147,7 +148,7 @@ test('게임 중 다른 탭에서 로그인이 바뀌면 첫 화면으로', asyn
   await app.play();
   await app.real.signOut();
   await until(app.onHome);
-  await until(() => app.box().includes('아이디로 로그인'));
+  await until(() => app.box().includes('회원가입 또는 로그인'));
 });
 
 test('보안 규칙을 게시하기 전: 안내와 로그아웃, 게임은 가능', async () => {
@@ -160,7 +161,7 @@ test('보안 규칙을 게시하기 전: 안내와 로그아웃, 게임은 가�
   await until(app.onHome);
   await until(() => app.box().includes('로그아웃'));
   app.press('로그아웃');
-  await until(() => app.box().includes('아이디로 로그인'));
+  await until(() => app.box().includes('회원가입 또는 로그인'));
 });
 
 test('끝나지 않은 지난 판을 확인하느라 첫 화면이 멈추지 않음', async () => {
@@ -178,5 +179,25 @@ test('끝나지 않은 지난 판을 확인하느라 첫 화면이 멈추지 않
     return { ...s, read: () => hang };
   }, async () => accounts);
   await until(() => app.box().includes('셜록'), 500);
-  assert.ok(!app.button('방 만들기').disabled);
+  assert.ok(app.canPlay());
+});
+
+test('로그인하지 않으면 방을 만들 수 없고 접속도 만들지 않음', async () => {
+  let connected = 0;
+  const app = await browser({ signedIn: false, store: (s) => { connected++; return s; } }).start();
+  await until(() => app.box().includes('회원가입 또는 로그인'));
+  for (const label of ['방 만들기', '혼자 연습']) app.press(label);
+  await sleep(50);
+  assert.ok(app.onHome());
+  assert.equal(connected, 0);
+});
+
+test('로그인하지 않은 채 초대 링크를 열어도 입장하지 않음', async () => {
+  const app = browser({ signedIn: false, store: () => { throw new Error('접속하면 안 됨'); } });
+  const code = await app.backend.connect('host').createRoom('방장');
+  globalThis.location.href = `http://localhost/?room=${code}`;
+  await app.start();
+  await sleep(80);
+  assert.ok(app.onHome());
+  assert.equal(Object.keys(await app.backend.connect('host').read(code, 'members')).length, 1);
 });

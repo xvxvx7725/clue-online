@@ -162,6 +162,12 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
       await refreshAccount();
     }
   }
+  // 계정이 있어야 게임할 수 있다(계정 기능이 없는 설치는 예외).
+  const canPlay = () => view.state === 'off' || view.state === 'in' || (view.state === 'error' && Boolean(view.signedIn));
+  const needLogin = () => {
+    if (!canPlay()) throw new Error('회원가입 또는 로그인해야 게임할 수 있습니다.');
+  };
+
   const checkId = (id) => {
     if (!normalizeId(id)) throw new Error('아이디는 영문과 숫자 4~16자입니다.');
   };
@@ -180,17 +186,20 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
       code: prefill,
       online: Boolean(makeOnlineStore),
       onCreate: guard(async (name) => {
+        needLogin();
         remember.set(name);
         const store = await online();
         enter(store, await store.createRoom(name, extra()), false);
       }),
       onJoin: guard(async (name, code) => {
+        needLogin();
         remember.set(name);
         const store = await online();
         await store.joinRoom(code, name, extra());
         enter(store, code, false);
       }),
       onPractice: guard(async (name) => {
+        needLogin();
         remember.set(name);
         const store = createMemoryBackend().connect('me');
         const code = await store.createRoom(name, extra());
@@ -292,6 +301,7 @@ export function startApp(root, makeOnlineStore, makeAccounts) {
   if (code && makeOnlineStore) {
     guard(async () => {
       await refreshAccount();
+      if (!canPlay()) return; // 로그인하면 방 코드가 채워진 첫 화면에서 들어간다.
       const store = await online();
       if (await store.read(code, `members/${store.uid}`)) {
         await store.joinRoom(code, remember.get());

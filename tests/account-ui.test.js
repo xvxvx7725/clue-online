@@ -56,11 +56,39 @@ test('로그인 상태: 프로필과 전적, 계정 닉네임으로 방 만들�
   assert.deepEqual(h.calls, [['create', '셜록'], ['out']]);
 });
 
-test('계정 오류가 있어도 손님으로 할 수 있음', () => {
+const playArea = (screen) => find(screen, (n) => n.attrs.class === 'play')[0];
+
+test('로그인하지 않으면 게임할 수 없음', () => {
   const h = home();
-  h.api.setAccount({ state: 'error', message: '인터넷 연결을 확인해 주세요.' });
+  for (const state of [{ state: 'guest' }, { state: 'loading' }, { state: 'error', message: '인터넷 연결을 확인해 주세요.' }]) {
+    h.api.setAccount(state);
+    assert.equal(playArea(h.screen()).hidden, true, state.state);
+  }
   assert.ok(text(h.screen()).includes('인터넷 연결'));
-  assert.ok(!('disabled' in button(h.screen(), '방 만들기').attrs));
+  assert.ok(text(h.screen()).includes('로그인해야 게임할 수 있습니다'));
+  assert.ok(button(h.screen(), '룰북 보기'));
+});
+
+test('로그인했거나 계정 기능이 없으면 게임할 수 있음', () => {
+  const h = home();
+  for (const state of [
+    { state: 'in', profile, summary: summarize({}) },
+    { state: 'error', signedIn: true, message: '기록을 읽지 못했습니다.' },
+    { state: 'off' },
+  ]) {
+    h.api.setAccount(state);
+    assert.equal(playArea(h.screen()).hidden, false, state.state);
+  }
+});
+
+test('로그인에 실패해도 입력한 아이디가 남음', () => {
+  const h = home();
+  h.api.setAccount({ state: 'guest' });
+  const input = () => find(h.screen(), (n) => n.attrs.id === 'account-id')[0];
+  const first = input();
+  h.api.setAccount({ state: 'loading' });
+  h.api.setAccount({ state: 'guest' });
+  assert.equal(input(), first);
 });
 
 test('프로필 창: 잠긴 아바타와 없는 칭호는 고를 수 없음', () => {

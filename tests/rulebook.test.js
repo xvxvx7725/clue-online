@@ -28,7 +28,7 @@ test('룰북에 모든 카드와 게임이 강제하는 규칙이 있음', () =>
   assert.ok(body.includes(`${SHOW_TIMEOUT / 1000}초`));
   assert.ok(body.includes(`${TURN_TIMEOUT / 1000}초`));
   assert.ok(!body.includes('끌려'));
-  for (const word of ['전적', '2명 이상', '탐정', '3~6명', '1장만', '탈락', '✕', '중앙']) assert.ok(body.includes(word), word);
+  for (const word of ['회원가입', '전적', '2명 이상', '탐정', '3~6명', '1장만', '탈락', '✕', '중앙']) assert.ok(body.includes(word), word);
 });
 
 test('시작 화면에서 룰북을 열 수 있음', () => {
